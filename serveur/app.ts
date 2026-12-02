@@ -105,11 +105,16 @@ export function creerApp(ctx: Contexte): express.Express {
   let enteteIpSignale = false;
 
   api.use((req, res, next) => {
-    if (ctx.enteteIpClient && req.headers[ctx.enteteIpClient.toLowerCase()] === undefined && !enteteIpSignale) {
-      enteteIpSignale = true;
-      console.warn(`En-tête ${ctx.enteteIpClient} absent : toutes les requêtes partagent les mêmes limites par IP.`);
-    }
     res.locals.ip = clientIp(req, ctx.enteteIpClient);
+    // Go-live check (deploy/check.sh): the first API request says where the visitor's IP was read
+    if (ctx.enteteIpClient && !enteteIpSignale) {
+      enteteIpSignale = true;
+      if (req.headers[ctx.enteteIpClient.toLowerCase()] === undefined) {
+        console.warn(`Client IP check: header ${ctx.enteteIpClient} missing, every request shares the same per-IP limits (${res.locals.ip}).`);
+      } else {
+        console.log(`Client IP check: OK, visitor IP read from ${ctx.enteteIpClient} (${res.locals.ip}).`);
+      }
+    }
     if (!requetesParIp.take(res.locals.ip)) return next(new ErreurHttp(429, "Trop de requêtes. Réessayez dans une minute."));
     next();
   });
