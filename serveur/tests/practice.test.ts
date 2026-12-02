@@ -1,5 +1,6 @@
 import assert from "assert/strict";
 import { after, before, describe, it } from "node:test";
+import { numeroGrille } from "../dates";
 import { Client, demarrer, DICTIONNAIRE, Environnement } from "./outils";
 
 // Today is 2026-10-05: the archive offers 10-01 to 10-03 (CUISINES, CHAPEAUX, CAMPAGNE), never today or yesterday
@@ -73,5 +74,36 @@ describe("practice and completion", () => {
     await autre.inscrire("Autre");
     const partie = (await joueur.post("/api/entrainements", { source: "hasard" })).corps;
     assert.equal((await autre.post(`/api/entrainements/${partie.id}/abandon`)).statut, 404);
+  });
+});
+
+describe("statistics about the official words", () => {
+  let env: Environnement;
+  let joueur: Client;
+
+  before(async () => {
+    env = await demarrer();
+    joueur = env.client();
+    await joueur.inscrire("Lecteur");
+  });
+
+  after(async () => {
+    await env.fermer();
+  });
+
+  it("counts the past words only, never today's or yesterday's", async () => {
+    assert.equal((await env.client().get("/api/mots/statistiques")).statut, 401);
+    const stats = (await joueur.get("/api/mots/statistiques")).corps;
+    assert.equal(stats.total, 3); // 10-01 to 10-03
+    assert.equal(stats.derniere, "2026-10-03");
+    assert.deepEqual(stats.parLongueur, [{ valeur: 8, nb: 3 }]);
+    assert.equal(stats.premieresLettres[0].valeur, "C");
+    assert.ok(!JSON.stringify(stats).includes("CHATEAUX")); // today's word
+  });
+
+  it("finds the days a word came out", async () => {
+    const recherche = (await joueur.get("/api/mots/recherche?mot=camp")).corps;
+    assert.deepEqual(recherche.resultats, [{ date: "2026-10-03", numero: numeroGrille("2026-10-03"), mot: "CAMPAGNE" }]);
+    assert.equal((await joueur.get("/api/mots/recherche?mot=chateaux")).corps.resultats.length, 0);
   });
 });

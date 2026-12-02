@@ -22,6 +22,7 @@ import EspaceJoueur from "./espaceJoueur";
 import { bouton, dateDepuisApi, el } from "./dom";
 import Accueil from "./accueil";
 import Entrainement from "./entrainement";
+import StatsMots from "./statsMots";
 
 export default class Gestionnaire {
   private _grille: Grille | null = null;
@@ -74,6 +75,7 @@ export default class Gestionnaire {
         this.jouerPartieVeille();
       },
       entrainement: (source) => new Entrainement(this._panelManager).ouvrir(source),
+      statsMots: () => new StatsMots(this._panelManager).ouvrir(),
     });
 
     Session.charger().then(() => {

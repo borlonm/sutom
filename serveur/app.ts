@@ -35,6 +35,7 @@ import { addTournamentRoutes, withPoints } from "./tournamentRoutes";
 import { addAdminRoutes } from "./adminRoutes";
 import { addDashboardRoutes } from "./dashboardRoutes";
 import { addPracticeRoutes } from "./practiceRoutes";
+import { addWordStatsRoutes } from "./wordStatsRoutes";
 
 type Route = (req: Request, res: Response) => Promise<unknown> | unknown;
 
@@ -378,6 +379,7 @@ export function creerApp(ctx: Contexte): express.Express {
   addTournamentRoutes(api, ctx, { route, exigerJoueur, idDepuis });
   addDashboardRoutes(api, ctx, { route });
   addPracticeRoutes(api, ctx, { route, exigerJoueur, idDepuis });
+  addWordStatsRoutes(api, ctx, { route, exigerJoueur });
   addAdminRoutes(api, ctx, {
     route,
     exigerJoueur,

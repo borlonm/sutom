@@ -10,6 +10,7 @@ export interface ActionsAccueil {
   jouer: () => void;
   jouerVeille: () => void;
   entrainement: (source: "hasard" | "archive") => void;
+  statsMots: () => void;
 }
 
 export default class Accueil {
@@ -122,7 +123,8 @@ export default class Accueil {
           "div",
           { class: "accueil-actions" },
           bouton("Un mot au hasard", () => this._actions.entrainement("hasard"), "bouton bouton-secondaire"),
-          bouton("Une ancienne grille", () => this._actions.entrainement("archive"), "bouton bouton-secondaire")
+          bouton("Une ancienne grille", () => this._actions.entrainement("archive"), "bouton bouton-secondaire"),
+          bouton("Les mots du SUTOM", () => this._actions.statsMots(), "bouton bouton-secondaire")
         )
       )
     );
