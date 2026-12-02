@@ -8,7 +8,7 @@ import { dateLocale, decalerDate, estDateValide, numeroGrille } from "../dates";
 import { analyserMot, nettoyerMot, StatutLettre, verifierProposition } from "../mots";
 import { ouvrirBdd } from "../bdd";
 import { creerSession, DUREE_SESSION_MS, joueurDepuisSession, purgerSessionsExpirees } from "../comptes";
-import { DUREE_ECHEC_MS, MotIndisponible, MotsDuJour, SourceOfficielle } from "../motsDuJour";
+import { MotIndisponible, MotsDuJour, SourceOfficielle } from "../motsDuJour";
 import { backupDatabase } from "../backup";
 
 const B = StatutLettre.BienPlace;
@@ -94,67 +94,85 @@ describe("mot du jour", () => {
     );
   });
 
-  it("ne récupère le mot qu'une fois par date puis le garde en base", async () => {
+  // Source that records every date it is asked for
+  const sourceTest = (mots: { [date: string]: string }) => {
+    const appels: Array<string> = [];
+    return {
+      appels,
+      source: {
+        nom: "test",
+        recuperer: async (date: string) => {
+          appels.push(date);
+          if (!mots[date]) throw new MotIndisponible(`pas de mot pour ${date}`);
+          return mots[date];
+        },
+      },
+    };
+  };
+
+  it("serves visitors from the database only, never from the official site", async () => {
     const bdd = ouvrirBdd(":memory:");
-    let appels = 0;
-    const mots = new MotsDuJour(bdd, { nom: "test", recuperer: async () => (appels++, "CHATEAUX") }, () => 0);
+    const { appels, source } = sourceTest({ "2026-10-05": "CHATEAUX" });
+    const mots = new MotsDuJour(bdd, source, () => 0);
+    await assert.rejects(mots.getMot("2026-10-05"), MotIndisponible);
+    await assert.rejects(mots.getMot("1999-01-01"), MotIndisponible);
+    assert.deepEqual(appels, []);
+
+    await mots.synchroniser("2026-10-05");
     assert.equal(await mots.getMot("2026-10-05"), "CHATEAUX");
-    assert.equal(await mots.getMot("2026-10-05"), "CHATEAUX");
-    assert.equal(appels, 1);
     bdd.close();
   });
 
-  it("refuse un mot mal formé renvoyé par la source", async () => {
+  it("syncs yesterday, today and tomorrow, only what is missing", async () => {
     const bdd = ouvrirBdd(":memory:");
-    const mots = new MotsDuJour(bdd, { nom: "test", recuperer: async () => "<html>" }, () => 0);
-    await assert.rejects(mots.getMot("2026-10-05"), MotIndisponible);
+    const { appels, source } = sourceTest({ "2026-10-04": "RANGEMENT", "2026-10-05": "CHATEAUX" });
+    const mots = new MotsDuJour(bdd, source, () => 0);
+
+    const bilan = await mots.synchroniser("2026-10-05");
+    assert.deepEqual(bilan.recuperes, ["2026-10-04", "2026-10-05"]);
+    assert.deepEqual(bilan.echecs.map((echec) => echec.date), ["2026-10-06"]); // tomorrow not published yet
+
+    appels.length = 0;
+    await mots.synchroniser("2026-10-05");
+    assert.deepEqual(appels, ["2026-10-06"]); // stored words are never fetched again
     bdd.close();
   });
 
   it("never fetches a date before the first grid", async () => {
     const bdd = ouvrirBdd(":memory:");
-    let appels = 0;
-    const mots = new MotsDuJour(bdd, { nom: "test", recuperer: async () => (appels++, "CHATEAUX") }, () => 0);
-    await assert.rejects(mots.getMot("2022-01-07"), MotIndisponible);
-    await assert.rejects(mots.getMot("1999-01-01"), MotIndisponible);
-    assert.equal(appels, 0);
+    const { appels, source } = sourceTest({ "2022-01-08": "CHATEAUX" });
+    const mots = new MotsDuJour(bdd, source, () => 0);
+    await mots.synchroniser("2022-01-08");
+    await mots.importer("1999-01-01", "2022-01-08", 0, async () => undefined);
+    assert.equal(appels.includes("2022-01-07"), false);
+    assert.equal(appels.some((date) => date < "2022-01-08"), false);
     bdd.close();
   });
 
-  it("does not fetch a failed date again before the delay, then retries", async () => {
+  it("refuses a malformed word from the source", async () => {
     const bdd = ouvrirBdd(":memory:");
-    let maintenant = 0;
-    let appels = 0;
-    const source = {
-      nom: "test",
-      recuperer: async () => {
-        appels++;
-        if (appels === 1) throw new MotIndisponible("absent");
-        return "CHATEAUX";
-      },
-    };
-    const mots = new MotsDuJour(bdd, source, () => maintenant);
+    const mots = new MotsDuJour(bdd, { nom: "test", recuperer: async () => "<html>" }, () => 0);
+    const bilan = await mots.synchroniser("2026-10-05");
+    assert.equal(bilan.recuperes.length, 0);
     await assert.rejects(mots.getMot("2026-10-05"), MotIndisponible);
-    await assert.rejects(mots.getMot("2026-10-05"), MotIndisponible);
-    assert.equal(appels, 1);
-
-    maintenant = DUREE_ECHEC_MS + 1;
-    assert.equal(await mots.getMot("2026-10-05"), "CHATEAUX");
-    assert.equal(appels, 2);
     bdd.close();
   });
 
-  it("shares a single fetch between concurrent requests for the same date", async () => {
+  it("imports past words one by one with a pause, skipping stored ones", async () => {
     const bdd = ouvrirBdd(":memory:");
-    let appels = 0;
-    const mots = new MotsDuJour(
-      bdd,
-      { nom: "test", recuperer: () => new Promise<string>((resoudre) => setTimeout(() => resoudre((appels++, "CHATEAUX")), 10)) },
-      () => 0
-    );
-    const resultats = await Promise.all([mots.getMot("2026-10-05"), mots.getMot("2026-10-05"), mots.getMot("2026-10-05")]);
-    assert.deepEqual(resultats, ["CHATEAUX", "CHATEAUX", "CHATEAUX"]);
-    assert.equal(appels, 1);
+    const { appels, source } = sourceTest({ "2026-10-01": "CUISINES", "2026-10-02": "CHAPEAUX", "2026-10-03": "CAMPAGNE" });
+    const mots = new MotsDuJour(bdd, source, () => 0);
+    await mots.importer("2026-10-02", "2026-10-02", 0, async () => undefined);
+
+    const pauses: Array<number> = [];
+    appels.length = 0;
+    const bilan = await mots.importer("2026-10-01", "2026-10-03", 1000, async (ms) => {
+      pauses.push(ms);
+    });
+    assert.deepEqual(appels, ["2026-10-01", "2026-10-03"]);
+    assert.deepEqual(bilan.dejaPresents, ["2026-10-02"]);
+    assert.deepEqual(pauses, [1000]); // a pause between two fetches, none before the first
+    assert.equal(await mots.getMot("2026-10-03"), "CAMPAGNE");
     bdd.close();
   });
 });

@@ -108,9 +108,15 @@ export async function demarrer(options: Options = {}): Promise<Environnement> {
 
   const env = { maintenant: MIDI_5_OCTOBRE } as Environnement;
   const horloge = () => env.maintenant;
+  // Words are stored before the site starts, like the server's sync and import do; visitors never fetch any
+  const motsDuJour = new MotsDuJour(bdd, source, horloge);
+  const dates = Object.keys(MOTS_PAR_DATE).sort();
+  await motsDuJour.importer(dates[0], dates[dates.length - 1], 0, async () => undefined);
+  appelsSource.length = 0;
+
   const app = creerApp({
     bdd,
-    motsDuJour: new MotsDuJour(bdd, source, horloge),
+    motsDuJour,
     dictionnaire: new Set(DICTIONNAIRE),
     horloge,
     fuseau: "Europe/Brussels",

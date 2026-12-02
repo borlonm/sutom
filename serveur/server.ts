@@ -2,7 +2,7 @@ import http from "http";
 import { creerApp } from "./app";
 import { purgerSessionsExpirees } from "./comptes";
 import { ouvrirBdd } from "./bdd";
-import { FUSEAU_PAR_DEFAUT } from "./dates";
+import { dateLocale, FUSEAU_PAR_DEFAUT } from "./dates";
 import { chargerDictionnaire } from "./mots";
 import { MotsDuJour, SourceLocale, SourceMot, SourceOfficielle } from "./motsDuJour";
 import { DEFAULT_LIMITS } from "./rateLimit";
@@ -22,13 +22,15 @@ const dictionnaire = chargerDictionnaire("data/motsNettoyes.txt");
 const source: SourceMot = nomSource === "officiel" ? new SourceOfficielle() : new SourceLocale(dictionnaire);
 const bdd = ouvrirBdd(cheminBdd);
 const horloge = () => Date.now();
+const fuseau = process.env.SUTOM_FUSEAU ?? FUSEAU_PAR_DEFAUT;
+const motsDuJour = new MotsDuJour(bdd, source, horloge);
 
 const app = creerApp({
   bdd,
-  motsDuJour: new MotsDuJour(bdd, source, horloge),
+  motsDuJour,
   dictionnaire: new Set(dictionnaire),
   horloge,
-  fuseau: process.env.SUTOM_FUSEAU ?? FUSEAU_PAR_DEFAUT,
+  fuseau,
   cookieSecurise: process.env.SUTOM_COOKIE_SECURISE === "1",
   limites: DEFAULT_LIMITS,
   inscriptionSurInvitation: true,
@@ -41,6 +43,18 @@ const purger = () => {
 };
 purger();
 setInterval(purger, 24 * 3600 * 1000).unref();
+
+// The only place the site fetches words from the official site (visitors never trigger it).
+// Normally one request a day: tomorrow's word, as soon as it is published.
+const synchroniserMots = async () => {
+  const aujourdhui = dateLocale(horloge(), fuseau);
+  const bilan = await motsDuJour.synchroniser(aujourdhui);
+  for (const date of bilan.recuperes) console.log(`Mot du ${date} récupéré (source ${source.nom})`);
+  // Tomorrow's word is often not published yet: only yesterday's and today's are worth a warning
+  for (const echec of bilan.echecs) if (echec.date <= aujourdhui) console.warn(`Mot du ${echec.date} indisponible : ${echec.raison}`);
+};
+synchroniserMots().catch((erreur) => console.error(erreur));
+setInterval(() => synchroniserMots().catch((erreur) => console.error(erreur)), 10 * 60 * 1000).unref();
 
 const serveur = http.createServer(app).listen(port, () => {
   console.log(`Jeu démarré : http://localhost:${port} (mot du jour : source ${source.nom}, base ${cheminBdd})`);

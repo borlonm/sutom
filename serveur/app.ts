@@ -380,9 +380,9 @@ export function creerApp(ctx: Contexte): express.Express {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   api.use((erreur: unknown, req: Request, res: Response, next: NextFunction) => {
     if (erreur instanceof ErreurHttp) return res.status(erreur.statut).json({ erreur: erreur.message });
+    // Word not stored: an old grid that was never imported, or today's word not fetched yet (the sync logs that case)
     if (erreur instanceof MotIndisponible) {
-      console.error(erreur.message);
-      return res.status(503).json({ erreur: "Le mot du jour n'est pas disponible pour le moment. Réessayez dans quelques minutes." });
+      return res.status(503).json({ erreur: "Cette grille n'est pas disponible pour le moment." });
     }
     if ((erreur as { type?: string }).type === "entity.parse.failed") return res.status(400).json({ erreur: "JSON invalide." });
     console.error(erreur);

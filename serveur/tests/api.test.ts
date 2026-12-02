@@ -188,12 +188,15 @@ describe("API", () => {
 
       assert.equal((await client.get("/api/parties/2026-10-06")).statut, 404);
       assert.equal((await client.post("/api/parties/2026-10-06/commencer")).statut, 404);
-      assert.equal(env.appelsSource.includes("2026-10-06"), false); // le mot du lendemain n'est jamais demandé
-
-      // No grid before the first one: refused without asking the official site
+      // No grid before the first one
       assert.equal((await client.get("/api/parties/1999-01-01")).statut, 404);
       assert.equal((await client.get("/api/parties/2022-01-07")).statut, 404);
-      assert.equal(env.appelsSource.some((date) => date < "2022-01-08"), false);
+
+      // An old grid that was never imported: unavailable, and the official site is not asked
+      assert.equal((await client.get("/api/parties/2026-09-15")).statut, 503);
+
+      // Whatever visitors request, the site never fetches a word itself
+      assert.deepEqual(env.appelsSource, []);
     });
   });
 

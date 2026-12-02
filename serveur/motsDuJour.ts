@@ -1,13 +1,13 @@
 import InstanceConfiguration from "../ts/instanceConfiguration";
 import { Bdd } from "./bdd";
-import { PREMIERE_GRILLE } from "./dates";
+import { decalerDate, PREMIERE_GRILLE } from "./dates";
 import { nettoyerMot } from "./mots";
 
 export class MotIndisponible extends Error {}
 
-// Limits on what a visitor can make the server fetch from sutom.nocle.fr
 export const DELAI_TELECHARGEMENT_MS = 5000;
-export const DUREE_ECHEC_MS = 5 * 60 * 1000;
+// Pause between two words during a manual import, to stay gentle with the official site
+export const PAUSE_IMPORT_MS = 1000;
 
 export interface SourceMot {
   readonly nom: string;
@@ -49,42 +49,76 @@ export class SourceLocale implements SourceMot {
   }
 }
 
-// Le mot est récupéré une seule fois par date puis gardé en base : il ne quitte jamais le serveur.
+export interface BilanRecuperation {
+  recuperes: Array<string>;
+  dejaPresents: Array<string>;
+  echecs: Array<{ date: string; raison: string }>;
+}
+
+// Words are kept in the database and never leave the server.
+// Only the server itself fetches them from the official site: synchroniser() on a timer, importer() by hand.
+// A visitor's request only reads the database, so nothing a visitor or a bot does can cause a request to sutom.nocle.fr.
 export class MotsDuJour {
-  // A failed date is not fetched again before this time, so a bot cannot make the server hammer the official site
-  private readonly echecs = new Map<string, number>();
-  // Concurrent requests for the same date share a single fetch
-  private readonly enCours = new Map<string, Promise<string>>();
+  private synchronisationEnCours = false;
 
   public constructor(private readonly bdd: Bdd, private readonly source: SourceMot, private readonly horloge: () => number) {}
 
+  // For visitor requests: database only
   public async getMot(date: string): Promise<string> {
-    const existant = this.lire(date);
-    if (existant) return existant;
-    if (date < PREMIERE_GRILLE) throw new MotIndisponible(`Pas de grille le ${date}`);
+    const mot = this.lire(date);
+    if (!mot) throw new MotIndisponible(`Pas de mot enregistré pour le ${date}`);
+    return mot;
+  }
 
-    const finEchec = this.echecs.get(date);
-    if (finEchec !== undefined && finEchec > this.horloge()) throw new MotIndisponible(`Mot du ${date} indisponible (échec récent)`);
-
-    let recuperation = this.enCours.get(date);
-    if (!recuperation) {
-      recuperation = this.recupererEtEnregistrer(date).then(
-        (mot) => {
-          this.echecs.delete(date);
-          return mot;
-        },
-        (erreur) => {
-          this.echecs.set(date, this.horloge() + DUREE_ECHEC_MS);
-          throw erreur;
-        }
-      );
-      this.enCours.set(date, recuperation);
-      recuperation.then(
-        () => this.enCours.delete(date),
-        () => this.enCours.delete(date)
-      );
+  // Timer (startup, then every few minutes): stores yesterday's, today's and tomorrow's word if missing.
+  // The official site publishes tomorrow's word the day before, so it is usually stored before midnight.
+  public async synchroniser(aujourdhui: string): Promise<BilanRecuperation> {
+    const bilan: BilanRecuperation = { recuperes: [], dejaPresents: [], echecs: [] };
+    if (this.synchronisationEnCours) return bilan;
+    this.synchronisationEnCours = true;
+    try {
+      for (const date of [decalerDate(aujourdhui, -1), aujourdhui, decalerDate(aujourdhui, 1)]) {
+        await this.recupererSiAbsent(date, bilan);
+      }
+    } finally {
+      this.synchronisationEnCours = false;
     }
-    return recuperation;
+    return bilan;
+  }
+
+  // Manual import of past words (serveur/importWords.ts), one word per pause
+  public async importer(
+    debut: string,
+    fin: string,
+    pauseMs = PAUSE_IMPORT_MS,
+    attendre: (ms: number) => Promise<void> = (ms) => new Promise((resoudre) => setTimeout(resoudre, ms))
+  ): Promise<BilanRecuperation> {
+    const bilan: BilanRecuperation = { recuperes: [], dejaPresents: [], echecs: [] };
+    let premier = true;
+    for (let date = debut < PREMIERE_GRILLE ? PREMIERE_GRILLE : debut; date <= fin; date = decalerDate(date, 1)) {
+      if (this.lire(date)) {
+        bilan.dejaPresents.push(date);
+        continue;
+      }
+      if (!premier) await attendre(pauseMs);
+      premier = false;
+      await this.recupererSiAbsent(date, bilan);
+    }
+    return bilan;
+  }
+
+  private async recupererSiAbsent(date: string, bilan: BilanRecuperation): Promise<void> {
+    if (date < PREMIERE_GRILLE) return;
+    if (this.lire(date)) {
+      bilan.dejaPresents.push(date);
+      return;
+    }
+    try {
+      await this.recupererEtEnregistrer(date);
+      bilan.recuperes.push(date);
+    } catch (erreur) {
+      bilan.echecs.push({ date, raison: erreur instanceof Error ? erreur.message : String(erreur) });
+    }
   }
 
   private async recupererEtEnregistrer(date: string): Promise<string> {
