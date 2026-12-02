@@ -30,10 +30,12 @@ export default class EspaceJoueur {
     const pseudo = el("input", { type: "text", id: "compte-pseudo", autocomplete: "username", maxlength: "20", required: "" });
     const motDePasse = el("input", { type: "password", id: "compte-mot-de-passe", autocomplete: "current-password", minlength: "8", required: "" });
     const erreur = el("p", { class: "formulaire-erreur", role: "alert" });
+    // Sign-up is invite-only: the code of the ?rejoindre= link is sent with it, and the new player joins that group
+    const codeInvitation = new URLSearchParams(window.location.search).get("rejoindre") ?? undefined;
 
     const envoyer = (route: string) => {
       erreur.textContent = "";
-      Api.requete<{ joueur: Joueur }>("POST", route, { pseudo: pseudo.value, motDePasse: motDePasse.value }).then(
+      Api.requete<{ joueur: Joueur }>("POST", route, { pseudo: pseudo.value, motDePasse: motDePasse.value, codeInvitation }).then(
         (reponse) => {
           Session.definir(reponse.joueur);
           // On recharge pour reprendre le jeu en mode connecté (le lien d'invitation éventuel est conservé)
@@ -48,6 +50,7 @@ export default class EspaceJoueur {
       { class: "formulaire" },
       introduction ? el("p", {}, introduction) : null,
       el("p", { class: "formulaire-aide" }, "Avec un compte, le chrono est vérifié par le serveur et vos parties sont enregistrées pour les classements de votre groupe."),
+      codeInvitation ? null : el("p", { class: "formulaire-aide" }, "Pour créer un compte, ouvrez le lien d'invitation envoyé par un membre de votre groupe."),
       el("label", { for: "compte-pseudo" }, "Pseudo"),
       pseudo,
       el("label", { for: "compte-mot-de-passe" }, "Mot de passe (8 caractères minimum)"),

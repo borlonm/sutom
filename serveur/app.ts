@@ -30,6 +30,7 @@ import {
 } from "./groupes";
 import { MotIndisponible } from "./motsDuJour";
 import { commencerPartie, etatPartie, motVisible, proposerMot } from "./parties";
+import { clientIp, FAILED_LOGIN_WINDOW_MS, MINUTE_MS, RateLimiter, SIGN_UP_WINDOW_MS } from "./rateLimit";
 
 type Route = (req: Request, res: Response) => Promise<unknown> | unknown;
 
@@ -73,6 +74,28 @@ export function creerApp(ctx: Contexte): express.Express {
   app.use("/node_modules/requirejs/require.js", express.static("node_modules/requirejs/require.js"));
 
   const api = express.Router();
+
+  // Abuse protection (see rateLimit.ts), checked before any parsing or database work
+  const requetesParIp = new RateLimiter(ctx.limites.apiRequestsPerIpPerMinute, MINUTE_MS, ctx.horloge);
+  const echecsParIp = new RateLimiter(ctx.limites.failedLoginsPerIp, FAILED_LOGIN_WINDOW_MS, ctx.horloge);
+  const echecsParPseudo = new RateLimiter(ctx.limites.failedLoginsPerPseudo, FAILED_LOGIN_WINDOW_MS, ctx.horloge);
+  const inscriptionsParIp = new RateLimiter(ctx.limites.signUpsPerIp, SIGN_UP_WINDOW_MS, ctx.horloge);
+  const hachages = new RateLimiter(ctx.limites.passwordChecksPerMinute, MINUTE_MS, ctx.horloge);
+  let enteteIpSignale = false;
+
+  api.use((req, res, next) => {
+    if (ctx.enteteIpClient && req.headers[ctx.enteteIpClient.toLowerCase()] === undefined && !enteteIpSignale) {
+      enteteIpSignale = true;
+      console.warn(`En-tête ${ctx.enteteIpClient} absent : toutes les requêtes partagent les mêmes limites par IP.`);
+    }
+    res.locals.ip = clientIp(req, ctx.enteteIpClient);
+    if (!requetesParIp.take(res.locals.ip)) return next(new ErreurHttp(429, "Trop de requêtes. Réessayez dans une minute."));
+    next();
+  });
+  const exigerHachagePossible = () => {
+    if (!hachages.take("global")) throw new ErreurHttp(429, "Le serveur est très sollicité. Réessayez dans une minute.");
+  };
+
   api.use(express.json({ limit: "10kb" }));
 
   // Protection CSRF : toute requête qui modifie quelque chose doit être en JSON
@@ -109,6 +132,9 @@ export function creerApp(ctx: Contexte): express.Express {
   api.post(
     "/comptes",
     route(async (req, res) => {
+      if (!inscriptionsParIp.take(res.locals.ip)) {
+        throw new ErreurHttp(429, "Trop de tentatives de création de compte depuis cette connexion. Réessayez dans une heure.");
+      }
       const pseudo = validerPseudo(req.body.pseudo);
       if (!pseudo) throw new ErreurHttp(400, "Pseudo invalide : 2 à 20 caractères (lettres, chiffres, espace, - _ .).");
       const motDePasse = validerMotDePasse(req.body.motDePasse);
@@ -117,13 +143,25 @@ export function creerApp(ctx: Contexte): express.Express {
         req.body.couleur === undefined ? COULEURS[Math.floor(Math.random() * COULEURS.length)] : validerCouleur(req.body.couleur);
       if (!couleur) throw new ErreurHttp(400, "Couleur invalide.");
 
+      // Invite-only: the new player joins the group of the invite link. Only the very first account needs none.
+      const groupeInvite = typeof req.body.codeInvitation === "string" ? lireGroupeParCode(ctx, req.body.codeInvitation) : undefined;
+      if (ctx.inscriptionSurInvitation && !groupeInvite) {
+        const { nb } = ctx.bdd.prepare("SELECT COUNT(*) AS nb FROM joueurs").get() as { nb: number };
+        if (nb > 0) throw new ErreurHttp(403, "Il faut un lien d'invitation valable pour créer un compte : demandez-le à un membre du groupe.");
+      }
+
+      exigerHachagePossible();
       const hash = await hasherMotDePasse(motDePasse);
       let joueurId: number;
       try {
-        const resultat = ctx.bdd
-          .prepare("INSERT INTO joueurs (pseudo, hash_mot_de_passe, couleur, cree_le) VALUES (?, ?, ?, ?)")
-          .run(pseudo, hash, couleur, ctx.horloge());
-        joueurId = Number(resultat.lastInsertRowid);
+        joueurId = ctx.bdd.transaction(() => {
+          const resultat = ctx.bdd
+            .prepare("INSERT INTO joueurs (pseudo, hash_mot_de_passe, couleur, cree_le) VALUES (?, ?, ?, ?)")
+            .run(pseudo, hash, couleur, ctx.horloge());
+          const id = Number(resultat.lastInsertRowid);
+          if (groupeInvite) rejoindreGroupe(ctx, groupeInvite.id, id);
+          return id;
+        })();
       } catch (erreur) {
         if ((erreur as { code?: string }).code === "SQLITE_CONSTRAINT_UNIQUE") throw new ErreurHttp(409, "Ce pseudo est déjà pris.");
         throw erreur;
@@ -157,6 +195,13 @@ export function creerApp(ctx: Contexte): express.Express {
   api.post(
     "/session",
     route(async (req, res) => {
+      const ip: string = res.locals.ip;
+      const clePseudo = typeof req.body.pseudo === "string" ? req.body.pseudo.trim().toLowerCase() : "";
+      if (echecsParIp.isBlocked(ip) || echecsParPseudo.isBlocked(clePseudo)) {
+        throw new ErreurHttp(429, "Trop de tentatives de connexion. Réessayez dans 15 minutes.");
+      }
+      exigerHachagePossible();
+
       const ligne =
         typeof req.body.pseudo === "string"
           ? (ctx.bdd
@@ -165,8 +210,13 @@ export function creerApp(ctx: Contexte): express.Express {
           : undefined;
       const motDePasseCorrect =
         ligne !== undefined && typeof req.body.motDePasse === "string" && (await verifierMotDePasse(req.body.motDePasse, ligne.hash));
-      if (!ligne || !motDePasseCorrect) throw new ErreurHttp(401, "Pseudo ou mot de passe incorrect.");
+      if (!ligne || !motDePasseCorrect) {
+        echecsParIp.record(ip);
+        echecsParPseudo.record(clePseudo);
+        throw new ErreurHttp(401, "Pseudo ou mot de passe incorrect.");
+      }
 
+      echecsParPseudo.reset(clePseudo);
       ouvrirSession(res, ligne.id);
       return { joueur: { id: ligne.id, pseudo: ligne.pseudo, couleur: ligne.couleur } };
     })

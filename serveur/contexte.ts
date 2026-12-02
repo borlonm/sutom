@@ -1,6 +1,7 @@
 import { Bdd } from "./bdd";
 import { decalerDate, dateLocale, estDateValide, PREMIERE_GRILLE } from "./dates";
 import { MotsDuJour } from "./motsDuJour";
+import { Limits } from "./rateLimit";
 
 export interface Contexte {
   bdd: Bdd;
@@ -9,6 +10,11 @@ export interface Contexte {
   horloge: () => number;
   fuseau: string;
   cookieSecurise: boolean;
+  limites: Limits;
+  // Sign-up needs a group invite code (except for the very first account)
+  inscriptionSurInvitation: boolean;
+  // Header carrying the visitor's IP when behind a proxy (Tailscale Funnel); socket address otherwise
+  enteteIpClient?: string;
 }
 
 export class ErreurHttp extends Error {

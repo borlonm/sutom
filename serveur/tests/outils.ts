@@ -2,6 +2,7 @@ import { AddressInfo } from "net";
 import { creerApp } from "../app";
 import { ouvrirBdd } from "../bdd";
 import { MotIndisponible, MotsDuJour, SourceMot } from "../motsDuJour";
+import { Limits } from "../rateLimit";
 
 // 5 octobre 2026, 12h00 à Bruxelles (UTC+2)
 export const MIDI_5_OCTOBRE = Date.UTC(2026, 9, 5, 10, 0, 0);
@@ -25,7 +26,8 @@ export interface Reponse {
 export class Client {
   private cookie: string | undefined;
 
-  public constructor(private readonly url: string) {}
+  // entetesFixes: headers sent with every request (e.g. a simulated client IP)
+  public constructor(private readonly url: string, private readonly entetesFixes: { [nom: string]: string } = {}) {}
 
   public async requete(methode: string, chemin: string, corps?: unknown, entetes: { [nom: string]: string } = {}): Promise<Reponse> {
     const reponse = await fetch(this.url + chemin, {
@@ -33,6 +35,7 @@ export class Client {
       headers: {
         ...(corps !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(this.cookie ? { Cookie: this.cookie } : {}),
+        ...this.entetesFixes,
         ...entetes,
       },
       body: corps !== undefined ? JSON.stringify(corps) : undefined,
@@ -71,12 +74,27 @@ export interface Environnement {
   url: string;
   maintenant: number;
   appelsSource: Array<string>;
-  client(): Client;
+  client(entetes?: { [nom: string]: string }): Client;
   avancer(millisecondes: number): void;
   fermer(): Promise<void>;
 }
 
-export async function demarrer(): Promise<Environnement> {
+// Limits are off by default so the other tests can create as many accounts as they need
+const SANS_LIMITES: Limits = {
+  failedLoginsPerIp: 1e9,
+  failedLoginsPerPseudo: 1e9,
+  signUpsPerIp: 1e9,
+  passwordChecksPerMinute: 1e9,
+  apiRequestsPerIpPerMinute: 1e9,
+};
+
+export interface Options {
+  limites?: Partial<Limits>;
+  inscriptionSurInvitation?: boolean;
+  enteteIpClient?: string;
+}
+
+export async function demarrer(options: Options = {}): Promise<Environnement> {
   const bdd = ouvrirBdd(":memory:");
   const appelsSource: Array<string> = [];
   const source: SourceMot = {
@@ -97,6 +115,9 @@ export async function demarrer(): Promise<Environnement> {
     horloge,
     fuseau: "Europe/Brussels",
     cookieSecurise: false,
+    limites: { ...SANS_LIMITES, ...options.limites },
+    inscriptionSurInvitation: options.inscriptionSurInvitation ?? false,
+    enteteIpClient: options.enteteIpClient,
   });
 
   const serveur = app.listen(0);
@@ -105,7 +126,7 @@ export async function demarrer(): Promise<Environnement> {
 
   env.url = url;
   env.appelsSource = appelsSource;
-  env.client = () => new Client(url);
+  env.client = (entetes) => new Client(url, entetes);
   env.avancer = (millisecondes: number) => {
     env.maintenant += millisecondes;
   };

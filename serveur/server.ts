@@ -4,6 +4,7 @@ import { ouvrirBdd } from "./bdd";
 import { FUSEAU_PAR_DEFAUT } from "./dates";
 import { chargerDictionnaire } from "./mots";
 import { MotsDuJour, SourceLocale, SourceMot, SourceOfficielle } from "./motsDuJour";
+import { DEFAULT_LIMITS } from "./rateLimit";
 
 // Configuration par variables d'environnement :
 //   SUTOM_PORT          port d'écoute (4200)
@@ -11,6 +12,7 @@ import { MotsDuJour, SourceLocale, SourceMot, SourceOfficielle } from "./motsDuJ
 //   SUTOM_SOURCE_MOT    "officiel" (sutom.nocle.fr) ou "locale" (mot au hasard) ; officiel par défaut en production
 //   SUTOM_FUSEAU        fuseau du jeu (Europe/Brussels)
 //   SUTOM_COOKIE_SECURISE=1  cookie de session réservé au HTTPS (à activer derrière Tailscale Funnel)
+//   SUTOM_CLIENT_IP_HEADER   header with the visitor's IP behind a proxy (e.g. x-forwarded-for), for per-IP limits
 const port = parseInt(String(process.env.SUTOM_PORT), 10) || 4200;
 const cheminBdd = process.env.SUTOM_BDD ?? "data/sutom.db";
 const nomSource = process.env.SUTOM_SOURCE_MOT ?? (process.env.NODE_ENV === "production" ? "officiel" : "locale");
@@ -27,6 +29,9 @@ const app = creerApp({
   horloge,
   fuseau: process.env.SUTOM_FUSEAU ?? FUSEAU_PAR_DEFAUT,
   cookieSecurise: process.env.SUTOM_COOKIE_SECURISE === "1",
+  limites: DEFAULT_LIMITS,
+  inscriptionSurInvitation: true,
+  enteteIpClient: process.env.SUTOM_CLIENT_IP_HEADER || undefined,
 });
 
 const serveur = http.createServer(app).listen(port, () => {

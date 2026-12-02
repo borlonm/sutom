@@ -14,6 +14,9 @@ services:
       SUTOM_PORT: "4200"
       SUTOM_FUSEAU: Europe/Brussels
       SUTOM_COOKIE_SECURISE: "1"
+      # Visitor's IP added by Tailscale's proxy, for the per-IP limits. On the first start, check the logs:
+      # a warning means the header is missing and must be changed (issue #31).
+      SUTOM_CLIENT_IP_HEADER: x-forwarded-for
     volumes:
       - sutom-data:/data
     read_only: true
