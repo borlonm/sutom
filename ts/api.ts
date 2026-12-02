@@ -111,6 +111,42 @@ export interface ProfilApi extends Joueur {
   historique: Array<{ date: string; numero: number; mot?: string; trouve: boolean; temps: number | null; nbEssais: number }>;
 }
 
+export interface GrilleAccueilApi {
+  date: string;
+  numero: number;
+  statut: "a-jouer" | "en-cours" | "trouve";
+  debut: number | null;
+  temps: number | null;
+  nbEssais: number;
+}
+
+export interface AccueilApi {
+  joueur: Joueur | null;
+  aujourdhui: GrilleAccueilApi | { date: string; numero: number };
+  veille?: GrilleAccueilApi;
+  stats?: {
+    nbParties: number;
+    nbTrouvees: number;
+    tempsMoyen: number | null;
+    tempsMedian: number | null;
+    meilleurTemps: number | null;
+    serieActuelle: number;
+    meilleureSerie: number;
+  };
+  tournois?: Array<{
+    id: number;
+    nom: string;
+    estAdmin: boolean;
+    nbMembres: number;
+    saison: SaisonApi | null;
+    rang: number | null;
+    points: number | null;
+    handicap: number;
+    podium: Array<Joueur & { rang: number; points: number }>;
+    jour: { nbTrouves: number; resultats: ResultatsDuJourApi | null };
+  }>;
+}
+
 export interface ErreurApi {
   statut: number;
   message: string;

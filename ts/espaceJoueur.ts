@@ -7,6 +7,9 @@ import ResultatsDisplayer from "./resultatsDisplayer";
 import Session from "./session";
 import { libellePeriode, tableauClassement, vueSaisons } from "./tournoiVues";
 
+// Same palette as the server (comptes.ts)
+const COULEURS_JOUEUR = ["#e91e63", "#00bcd4", "#4caf50", "#ff9800", "#9c27b0", "#3f51b5", "#795548", "#607d8b"];
+
 // Compte, groupes, historique et profils : tout ce qui demande d'être connecté
 export default class EspaceJoueur {
   private readonly _panelManager: PanelManager;
@@ -27,52 +30,111 @@ export default class EspaceJoueur {
 
   // --- Connexion / inscription ---
 
-  private afficherConnexion(introduction?: string): void {
-    const pseudo = el("input", { type: "text", id: "compte-pseudo", autocomplete: "username", maxlength: "20", required: "" });
-    const motDePasse = el("input", { type: "password", id: "compte-mot-de-passe", autocomplete: "current-password", minlength: "8", required: "" });
-    const erreur = el("p", { class: "formulaire-erreur", role: "alert" });
-    // Sign-up is invite-only: the code of the ?rejoindre= link is sent with it, and the new player joins that group
+  // Two tabs: log in, or create an account (pseudo, color, password typed twice). Sign-up is invite-only: the code of
+  // the ?rejoindre= link is sent with it, and the new player joins that tournament.
+  public afficherConnexion(introduction?: string, mode: "connexion" | "inscription" = "connexion"): void {
     const codeInvitation = new URLSearchParams(window.location.search).get("rejoindre") ?? undefined;
+    const onglets = el(
+      "div",
+      { class: "onglets", role: "tablist" },
+      bouton("Se connecter", () => this.afficherConnexion(introduction, "connexion"), mode === "connexion" ? "onglet onglet-actif" : "onglet"),
+      bouton("Créer un compte", () => this.afficherConnexion(introduction, "inscription"), mode === "inscription" ? "onglet onglet-actif" : "onglet")
+    );
+    const contenu = mode === "connexion" ? this.formulaireConnexion() : this.formulaireInscription(codeInvitation);
+    this.afficherPanneau("Compte", el("div", { class: "espace-joueur" }, introduction ? el("p", {}, introduction) : null, onglets, contenu));
+    (contenu.querySelector("input") as HTMLInputElement | null)?.focus();
+  }
 
-    const envoyer = (route: string) => {
+  private terminerConnexion(joueur: Joueur): void {
+    Session.definir(joueur);
+    // Reload to play as a logged-in player (an invite link in the address is kept)
+    window.location.reload();
+  }
+
+  private formulaireConnexion(): HTMLElement {
+    const pseudo = el("input", { type: "text", id: "compte-pseudo", autocomplete: "username", maxlength: "20", required: "" });
+    const motDePasse = el("input", { type: "password", id: "compte-mot-de-passe", autocomplete: "current-password", required: "" });
+    const erreur = el("p", { class: "formulaire-erreur", role: "alert" });
+    const formulaire = el(
+      "form",
+      { class: "formulaire" },
+      el("label", { for: "compte-pseudo" }, "Pseudo"),
+      pseudo,
+      el("label", { for: "compte-mot-de-passe" }, "Mot de passe"),
+      motDePasse,
+      erreur,
+      el("div", { class: "formulaire-actions" }, el("button", { type: "submit", class: "bouton bouton-principal" }, "Se connecter")),
+      el("p", { class: "formulaire-aide" }, "Mot de passe oublié ? Demandez un lien de réinitialisation à l'admin de votre tournoi.")
+    );
+    formulaire.addEventListener("submit", (event) => {
+      event.preventDefault();
       erreur.textContent = "";
-      Api.requete<{ joueur: Joueur }>("POST", route, { pseudo: pseudo.value, motDePasse: motDePasse.value, codeInvitation }).then(
-        (reponse) => {
-          Session.definir(reponse.joueur);
-          // On recharge pour reprendre le jeu en mode connecté (le lien d'invitation éventuel est conservé)
-          window.location.reload();
-        },
+      Api.requete<{ joueur: Joueur }>("POST", "/session", { pseudo: pseudo.value, motDePasse: motDePasse.value }).then(
+        (reponse) => this.terminerConnexion(reponse.joueur),
         (raison) => (erreur.textContent = Api.messageErreur(raison))
       );
-    };
+    });
+    return formulaire;
+  }
+
+  private formulaireInscription(codeInvitation?: string): HTMLElement {
+    const pseudo = el("input", { type: "text", id: "inscription-pseudo", autocomplete: "username", minlength: "2", maxlength: "20", required: "" });
+    const motDePasse = el("input", { type: "password", id: "inscription-mot-de-passe", autocomplete: "new-password", minlength: "8", required: "" });
+    const confirmation = el("input", { type: "password", id: "inscription-confirmation", autocomplete: "new-password", minlength: "8", required: "" });
+    const erreur = el("p", { class: "formulaire-erreur", role: "alert" });
+    const invitation = el("p", { class: "formulaire-aide" });
+
+    // Color picker: the default palette, one click
+    let couleur = COULEURS_JOUEUR[Math.floor(Math.random() * COULEURS_JOUEUR.length)];
+    const pastilles = COULEURS_JOUEUR.map((valeur) => {
+      const choix = el("button", { type: "button", class: "choix-couleur", style: `background-color: ${valeur}`, "aria-label": `Couleur ${valeur}` });
+      choix.addEventListener("click", () => {
+        couleur = valeur;
+        pastilles.forEach((autre) => autre.classList.toggle("choix-couleur-actif", autre === choix));
+      });
+      if (valeur === couleur) choix.classList.add("choix-couleur-actif");
+      return choix;
+    });
+
+    if (codeInvitation) {
+      invitation.textContent = "Vérification du lien d'invitation…";
+      Api.requete<{ groupe: { nom: string; nbMembres: number } }>("GET", `/invitations/${encodeURIComponent(codeInvitation)}`).then(
+        ({ groupe }) => (invitation.textContent = `Vous rejoindrez « ${groupe.nom} » (${groupe.nbMembres} membre${groupe.nbMembres > 1 ? "s" : ""}).`),
+        () => (invitation.textContent = "Ce lien d'invitation n'est plus valable : demandez-en un nouveau.")
+      );
+    } else {
+      invitation.textContent = "Pour créer un compte, ouvrez le lien d'invitation envoyé par un membre de votre tournoi.";
+    }
 
     const formulaire = el(
       "form",
       { class: "formulaire" },
-      introduction ? el("p", {}, introduction) : null,
-      el("p", { class: "formulaire-aide" }, "Avec un compte, le chrono est vérifié par le serveur et vos parties sont enregistrées pour les classements de votre tournoi."),
-      codeInvitation ? null : el("p", { class: "formulaire-aide" }, "Pour créer un compte, ouvrez le lien d'invitation envoyé par un membre de votre tournoi."),
-      el("label", { for: "compte-pseudo" }, "Pseudo"),
+      invitation,
+      el("label", { for: "inscription-pseudo" }, "Pseudo (2 à 20 caractères)"),
       pseudo,
-      el("label", { for: "compte-mot-de-passe" }, "Mot de passe (8 caractères minimum)"),
+      el("span", { class: "formulaire-label" }, "Couleur"),
+      el("div", { class: "choix-couleurs" }, ...pastilles),
+      el("label", { for: "inscription-mot-de-passe" }, "Mot de passe (8 caractères minimum)"),
       motDePasse,
+      el("label", { for: "inscription-confirmation" }, "Le même, encore une fois"),
+      confirmation,
       erreur,
-      el(
-        "div",
-        { class: "formulaire-actions" },
-        el("button", { type: "submit", class: "bouton" }, "Se connecter"),
-        bouton("Créer un compte", () => {
-          if (formulaire.reportValidity()) envoyer("/comptes");
-        }, "bouton bouton-secondaire")
-      )
+      el("div", { class: "formulaire-actions" }, el("button", { type: "submit", class: "bouton bouton-principal" }, "Créer mon compte")),
+      el("p", { class: "formulaire-aide" }, "Avec un compte, le chrono est vérifié par le serveur et vos parties comptent dans les classements de votre tournoi.")
     );
     formulaire.addEventListener("submit", (event) => {
       event.preventDefault();
-      envoyer("/session");
+      erreur.textContent = "";
+      if (motDePasse.value !== confirmation.value) {
+        erreur.textContent = "Les deux mots de passe ne sont pas identiques.";
+        return;
+      }
+      Api.requete<{ joueur: Joueur }>("POST", "/comptes", { pseudo: pseudo.value, motDePasse: motDePasse.value, couleur, codeInvitation }).then(
+        (reponse) => this.terminerConnexion(reponse.joueur),
+        (raison) => (erreur.textContent = Api.messageErreur(raison))
+      );
     });
-
-    this.afficherPanneau("Compte", formulaire);
-    pseudo.focus();
+    return formulaire;
   }
 
   private afficherMenu(joueur: Joueur): void {
@@ -258,7 +320,7 @@ export default class EspaceJoueur {
     );
   }
 
-  public afficherSaisons(groupe: GroupeApi): void {
+  public afficherSaisons(groupe: { id: number; nom: string; estAdmin: boolean }): void {
     this.chargement(groupe.nom);
     Promise.all([
       Api.requete<{ saisons: Array<SaisonApi> }>("GET", `/groupes/${groupe.id}/saisons`),
@@ -643,7 +705,7 @@ export default class EspaceJoueur {
     Api.requete<{ groupe: { id: number; nom: string; nbMembres: number }; dejaMembre: boolean }>("GET", `/invitations/${encodeURIComponent(code)}`).then(
       ({ groupe, dejaMembre }) => {
         if (!Session.joueur) {
-          this.afficherConnexion(`Connectez-vous ou créez un compte pour rejoindre « ${groupe.nom} ».`);
+          this.afficherConnexion(`Connectez-vous ou créez un compte pour rejoindre « ${groupe.nom} ».`, "inscription");
           return;
         }
         if (dejaMembre) {
