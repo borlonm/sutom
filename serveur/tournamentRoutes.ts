@@ -125,7 +125,7 @@ export function addTournamentRoutes(api: Router, ctx: Contexte, { route, exigerJ
         saison: seasonApi(ctx, season),
         handicaps: membresDuGroupe(ctx, groupe.id).map((joueur) => ({
           joueur,
-          valeur: season.handicapMode === "fixe" ? fixed.get(joueur.id) ?? 0 : floating?.get(joueur.id)?.handicap ?? 0,
+          valeur: season.handicapMode === "fixe" ? fixed.get(joueur.id) ?? 0 : floating?.get(joueur.id)?.playerHandicap ?? 0,
         })),
       };
     })

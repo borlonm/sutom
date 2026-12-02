@@ -1,5 +1,5 @@
 import { ResultatsDuJourApi } from "./api";
-import { el, formaterTemps, lienDefinition, pastilleJoueur } from "./dom";
+import { el, formaterHandicap, formaterPoints, formaterTemps, lienDefinition, pastilleJoueur } from "./dom";
 
 const LIBELLES_STATUT = {
   "en-cours": "en cours",
@@ -33,7 +33,15 @@ export default class ResultatsDisplayer {
           { class: estGagnant ? "resultats-gagnant" : undefined },
           el("td", {}, pseudo, estGagnant ? el("span", { class: "resultats-couronne", title: "Gagnant du jour" }, " 👑") : null),
           celluleTemps,
-          el("td", { class: "resultats-essais" }, joueur.nbEssais > 0 ? `${joueur.nbEssais} essai${joueur.nbEssais > 1 ? "s" : ""}` : "")
+          el("td", { class: "resultats-essais" }, joueur.nbEssais > 0 ? `${joueur.nbEssais} essai${joueur.nbEssais > 1 ? "s" : ""}` : ""),
+          // Points of the day (#14), handicap included
+          joueur.points === undefined || joueur.points === null
+            ? null
+            : el(
+                "td",
+                { class: "resultats-points", title: joueur.handicap ? `Handicap ${formaterHandicap(joueur.handicap)}` : undefined },
+                `${formaterPoints(joueur.points)} pt`
+              )
         );
       });
 

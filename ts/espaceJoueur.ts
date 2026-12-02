@@ -1,10 +1,11 @@
-import Api, { EtatPartieApi, GroupeApi, Joueur, ProfilApi, ResultatsDuJourApi } from "./api";
+import Api, { ClassementApi, EtatPartieApi, GroupeApi, Joueur, ProfilApi, ResultatsDuJourApi, SaisonApi } from "./api";
 import CopieHelper from "./copieHelper";
-import { bouton, el, formaterDate, formaterTemps, lienDefinition, pastilleJoueur } from "./dom";
+import { bouton, el, formaterDate, formaterHandicap, formaterPoints, formaterTemps, lienDefinition, pastilleJoueur, rangTexte } from "./dom";
 import NotificationMessage from "./notificationMessage";
 import PanelManager from "./panelManager";
 import ResultatsDisplayer from "./resultatsDisplayer";
 import Session from "./session";
+import { libellePeriode, tableauClassement, vueSaisons } from "./tournoiVues";
 
 // Compte, groupes, historique et profils : tout ce qui demande d'être connecté
 export default class EspaceJoueur {
@@ -49,8 +50,8 @@ export default class EspaceJoueur {
       "form",
       { class: "formulaire" },
       introduction ? el("p", {}, introduction) : null,
-      el("p", { class: "formulaire-aide" }, "Avec un compte, le chrono est vérifié par le serveur et vos parties sont enregistrées pour les classements de votre groupe."),
-      codeInvitation ? null : el("p", { class: "formulaire-aide" }, "Pour créer un compte, ouvrez le lien d'invitation envoyé par un membre de votre groupe."),
+      el("p", { class: "formulaire-aide" }, "Avec un compte, le chrono est vérifié par le serveur et vos parties sont enregistrées pour les classements de votre tournoi."),
+      codeInvitation ? null : el("p", { class: "formulaire-aide" }, "Pour créer un compte, ouvrez le lien d'invitation envoyé par un membre de votre tournoi."),
       el("label", { for: "compte-pseudo" }, "Pseudo"),
       pseudo,
       el("label", { for: "compte-mot-de-passe" }, "Mot de passe (8 caractères minimum)"),
@@ -85,7 +86,7 @@ export default class EspaceJoueur {
           "div",
           { class: "formulaire-actions" },
           bouton("Mon profil", () => this.afficherProfil(joueur.id)),
-          bouton("Mes groupes", () => this.afficherGroupes()),
+          bouton("Mes tournois", () => this.afficherGroupes()),
           bouton(
             "Se déconnecter",
             () =>
@@ -103,7 +104,7 @@ export default class EspaceJoueur {
   // --- Groupes ---
 
   public afficherGroupes(): void {
-    this.chargement("Mes groupes");
+    this.chargement("Mes tournois");
     Api.requete<{ groupes: Array<GroupeApi> }>("GET", "/groupes")
       .then((reponse) => Promise.all(reponse.groupes.map((groupe) => Api.requete<{ groupe: GroupeApi }>("GET", `/groupes/${groupe.id}`))))
       .then(
@@ -113,8 +114,8 @@ export default class EspaceJoueur {
           const creation = el(
             "form",
             { class: "formulaire" },
-            el("h3", {}, "Créer un groupe"),
-            el("label", { for: "groupe-nom" }, "Nom du groupe"),
+            el("h3", {}, "Créer un tournoi entre amis"),
+            el("label", { for: "groupe-nom" }, "Nom du tournoi"),
             nom,
             erreur,
             el("div", { class: "formulaire-actions" }, el("button", { type: "submit", class: "bouton" }, "Créer"))
@@ -128,18 +129,18 @@ export default class EspaceJoueur {
           });
 
           this.afficherPanneau(
-            "Mes groupes",
+            "Mes tournois",
             el(
               "div",
               { class: "espace-joueur" },
               this.retour("← Mon compte", () => this.afficherCompte()),
-              details.length === 0 ? el("p", {}, "Vous ne faites partie d'aucun groupe : créez-en un, ou demandez un lien d'invitation.") : null,
+              details.length === 0 ? el("p", {}, "Vous ne faites partie d'aucun tournoi : créez-en un, ou demandez un lien d'invitation.") : null,
               ...details.map((detail) => this.carteGroupe(detail.groupe)),
               creation
             )
           );
         },
-        (raison) => this.erreur("Mes groupes", raison)
+        (raison) => this.erreur("Mes tournois", raison)
       );
   }
 
@@ -166,7 +167,9 @@ export default class EspaceJoueur {
       el(
         "div",
         { class: "formulaire-actions" },
+        bouton("Classement", () => this.afficherClassement(groupe, "courante")),
         bouton("Résultats du jour", () => this.afficherResultatsDuJour(groupe)),
+        bouton(groupe.estAdmin ? "Saisons et handicaps" : "Saisons", () => this.afficherSaisons(groupe), "bouton bouton-secondaire"),
         bouton("Historique", () => this.afficherHistorique(groupe, "date")),
         groupe.estAdmin
           ? bouton(
@@ -198,10 +201,76 @@ export default class EspaceJoueur {
           el(
             "div",
             { class: "espace-joueur" },
-            this.retour("← Mes groupes", () => this.afficherGroupes()),
+            this.retour("← Mes tournois", () => this.afficherGroupes()),
             el("h3", {}, "Résultats du jour"),
             ResultatsDisplayer.genererEntete(resultats),
             ResultatsDisplayer.genererTableau(resultats, (id) => this.afficherProfil(id))
+          )
+        ),
+      (raison) => this.erreur(groupe.nom, raison, () => this.afficherGroupes())
+    );
+  }
+
+  // --- Classement et saisons (#15, #11, #13) ---
+
+  public afficherClassement(groupe: { id: number; nom: string; estAdmin?: boolean }, periode: string): void {
+    this.chargement(groupe.nom);
+    Api.requete<ClassementApi>("GET", `/groupes/${groupe.id}/classement?periode=${encodeURIComponent(periode)}`).then(
+      (classement) => {
+        const choix = el(
+          "select",
+          { "aria-label": "Période du classement" },
+          el("option", { value: "courante", selected: periode === "courante" ? "" : undefined }, "Saison en cours"),
+          ...classement.saisons
+            .slice()
+            .reverse()
+            .map((saison) => el("option", { value: String(saison.id), selected: periode === String(saison.id) ? "" : undefined }, saison.nom)),
+          el("option", { value: "tout", selected: periode === "tout" ? "" : undefined }, "Depuis le début")
+        );
+        choix.addEventListener("change", () => this.afficherClassement(groupe, choix.value));
+
+        const titre =
+          classement.periode.type === "tout"
+            ? "Depuis le début du tournoi"
+            : classement.periode.saison
+            ? libellePeriode(classement.periode.saison)
+            : "Pas de saison en cours";
+
+        this.afficherPanneau(
+          groupe.nom,
+          el(
+            "div",
+            { class: "espace-joueur" },
+            this.retour("← Mes tournois", () => this.afficherGroupes()),
+            el("h3", {}, "Classement"),
+            choix,
+            el("p", { class: "formulaire-aide" }, titre),
+            classement.periode.type === "courante" && !classement.periode.saison
+              ? el("p", {}, groupe.estAdmin ? "Créez une saison pour lancer le classement." : "L'admin n'a pas encore créé de saison.")
+              : tableauClassement(classement, (id) => this.afficherProfil(id)),
+            el("p", { class: "formulaire-aide" }, "Cliquez sur une colonne pour trier. Aujourd'hui ne compte qu'une fois votre mot trouvé.")
+          )
+        );
+      },
+      (raison) => this.erreur(groupe.nom, raison, () => this.afficherGroupes())
+    );
+  }
+
+  public afficherSaisons(groupe: GroupeApi): void {
+    this.chargement(groupe.nom);
+    Promise.all([
+      Api.requete<{ saisons: Array<SaisonApi> }>("GET", `/groupes/${groupe.id}/saisons`),
+      Api.requete<{ groupe: GroupeApi }>("GET", `/groupes/${groupe.id}`),
+    ]).then(
+      ([{ saisons }, { groupe: detail }]) =>
+        this.afficherPanneau(
+          groupe.nom,
+          el(
+            "div",
+            { class: "espace-joueur" },
+            this.retour("← Mes tournois", () => this.afficherGroupes()),
+            el("h3", {}, "Saisons"),
+            vueSaisons(groupe, saisons, detail.membres ?? [], () => this.afficherSaisons(groupe))
           )
         ),
       (raison) => this.erreur(groupe.nom, raison, () => this.afficherGroupes())
@@ -254,7 +323,7 @@ export default class EspaceJoueur {
           el(
             "div",
             { class: "espace-joueur" },
-            this.retour("← Mes groupes", () => this.afficherGroupes()),
+            this.retour("← Mes tournois", () => this.afficherGroupes()),
             el("h3", {}, "Historique des mots"),
             choixTri,
             jours.length === 0 ? el("p", {}, "Aucune grille terminée pour le moment.") : null,
@@ -299,7 +368,7 @@ export default class EspaceJoueur {
           el(
             "div",
             { class: "espace-joueur" },
-            this.retour(estMoi ? "← Mon compte" : "← Mes groupes", () => (estMoi ? this.afficherCompte() : this.afficherGroupes())),
+            this.retour(estMoi ? "← Mon compte" : "← Mes tournois", () => (estMoi ? this.afficherCompte() : this.afficherGroupes())),
             el("h3", {}, pastilleJoueur(profil)),
             estMoi ? this.formulaireProfil(profil) : null,
             el(
@@ -311,6 +380,23 @@ export default class EspaceJoueur {
               caseStat(formaterTemps(stats.meilleurTemps), "Meilleur temps"),
               caseStat(stats.nbEssaisMoyen === null ? "—" : stats.nbEssaisMoyen.toLocaleString("fr-FR", { maximumFractionDigits: 1 }), "Essais en moyenne")
             ),
+            (profil.tournois ?? []).length > 0 ? el("h3", {}, "Tournois") : null,
+            (profil.tournois ?? []).length > 0
+              ? el(
+                  "ul",
+                  { class: "liste-victoires" },
+                  ...(profil.tournois ?? []).map((tournoi) =>
+                    el(
+                      "li",
+                      {},
+                      el("strong", {}, tournoi.nom),
+                      tournoi.saison
+                        ? ` · ${tournoi.saison.nom} : ${rangTexte(tournoi.rang)} sur ${tournoi.nbJoueurs} · ${formaterPoints(tournoi.points)} pt · ${tournoi.miss ?? 0} MISS · handicap ${formaterHandicap(tournoi.handicap)}`
+                        : " · pas de saison en cours"
+                    )
+                  )
+                )
+              : null,
             profil.victoires.length > 0 ? el("h3", {}, "Victoires") : null,
             profil.victoires.length > 0
               ? el("ul", { class: "liste-victoires" }, ...profil.victoires.map((victoire) => el("li", {}, `${victoire.nom} : ${victoire.nb} 👑`)))

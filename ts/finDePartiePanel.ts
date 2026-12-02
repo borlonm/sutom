@@ -183,7 +183,7 @@ export default class FinDePartiePanel {
           const zone = document.getElementById("fin-de-partie-panel-groupes");
           if (!zone) return;
           if (liste.length === 0) {
-            zone.appendChild(el("p", { class: "fin-de-partie-panel-phrase" }, "Créez ou rejoignez un groupe (icône compte) pour comparer vos temps."));
+            zone.appendChild(el("p", { class: "fin-de-partie-panel-phrase" }, "Créez ou rejoignez un tournoi entre amis (icône compte) pour comparer vos temps."));
             return;
           }
           liste.forEach(({ groupe, resultats }, index) => {

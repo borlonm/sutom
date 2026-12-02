@@ -37,6 +37,7 @@ describe("points of the day", () => {
     assert.equal(points.get(2)?.points, 0.8);
     assert.equal(points.get(3)?.points, 0);
     assert.equal(points.get(3)?.handicap, 0);
+    assert.equal(points.get(3)?.playerHandicap, 0.5); // still shown in the ranking
   });
 
   it("gives 1 point to a lone player", () => {

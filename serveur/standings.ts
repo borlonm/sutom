@@ -98,7 +98,7 @@ export function computeDays(ctx: Contexte, groupId: number, from: string, to: st
 // Handicap a player has today in the current season (shown in the ranking and on the profile)
 export function currentHandicap(ctx: Contexte, groupId: number, playerId: number): number {
   const today = aujourdhui(ctx);
-  return computeDays(ctx, groupId, today, today)[0]?.points.get(playerId)?.handicap ?? 0;
+  return computeDays(ctx, groupId, today, today)[0]?.points.get(playerId)?.playerHandicap ?? 0;
 }
 
 export interface StandingRow extends Joueur {
@@ -148,7 +148,7 @@ export function standings(ctx: Contexte, groupId: number, requesterId: number, f
       averageTime: times.length > 0 ? times.reduce((sum, time) => sum + time, 0) / times.length : null,
       medianTime: median(times),
       bestTime: times.length > 0 ? Math.min(...times) : null,
-      handicap: handicaps?.get(member.id)?.handicap ?? 0,
+      handicap: handicaps?.get(member.id)?.playerHandicap ?? 0,
     };
   });
 
