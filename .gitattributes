@@ -1,0 +1,3 @@
+# Scripts and files run on the Raspberry Pi: always LF, even when edited on Windows
+*.sh text eol=lf
+deploy/** text eol=lf

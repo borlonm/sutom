@@ -1,9 +1,14 @@
 import assert from "assert/strict";
+import Database from "better-sqlite3";
+import fs from "fs";
+import os from "os";
+import path from "path";
 import { describe, it } from "node:test";
 import { dateLocale, decalerDate, estDateValide, numeroGrille } from "../dates";
 import { analyserMot, nettoyerMot, StatutLettre, verifierProposition } from "../mots";
 import { ouvrirBdd } from "../bdd";
 import { MotIndisponible, MotsDuJour, SourceOfficielle } from "../motsDuJour";
+import { backupDatabase } from "../backup";
 
 const B = StatutLettre.BienPlace;
 const M = StatutLettre.MalPlace;
@@ -103,5 +108,27 @@ describe("mot du jour", () => {
     const mots = new MotsDuJour(bdd, { nom: "test", recuperer: async () => "<html>" }, () => 0);
     await assert.rejects(mots.getMot("2026-10-05"), MotIndisponible);
     bdd.close();
+  });
+});
+
+describe("backup", () => {
+  it("also copies what is still in the WAL, while the database is open", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sutom-backup-"));
+    const db = ouvrirBdd(path.join(dir, "sutom.db"));
+    try {
+      db.prepare("INSERT INTO mots_du_jour (date, mot, source, recupere_le) VALUES (?, ?, ?, ?)").run("2026-10-05", "CHATEAUX", "test", 0);
+      await backupDatabase(path.join(dir, "sutom.db"), path.join(dir, "backups", "copy.db"));
+
+      const copy = new Database(path.join(dir, "backups", "copy.db"), { readonly: true });
+      assert.equal(copy.prepare("SELECT mot FROM mots_du_jour WHERE date = ?").pluck().get("2026-10-05"), "CHATEAUX");
+      copy.close();
+    } finally {
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a database that does not exist", async () => {
+    await assert.rejects(backupDatabase(path.join(os.tmpdir(), "missing-sutom.db"), path.join(os.tmpdir(), "copy-sutom.db")), /not found/);
   });
 });

@@ -29,6 +29,16 @@ const app = creerApp({
   cookieSecurise: process.env.SUTOM_COOKIE_SECURISE === "1",
 });
 
-http.createServer(app).listen(port, () => {
+const serveur = http.createServer(app).listen(port, () => {
   console.log(`Jeu démarré : http://localhost:${port} (mot du jour : source ${source.nom}, base ${cheminBdd})`);
 });
+
+// Clean shutdown (docker stop, update): in a container node is PID 1 and ignores SIGTERM without this handler
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.on(signal, () => {
+    serveur.close();
+    serveur.closeAllConnections();
+    bdd.close();
+    process.exit(0);
+  });
+}

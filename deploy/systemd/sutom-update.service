@@ -1,0 +1,9 @@
+[Unit]
+Description=Sutom: pull new images and restart if needed
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock /run/lock/sutom.lock /opt/sutom/update.sh

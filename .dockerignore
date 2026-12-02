@@ -1,3 +1,11 @@
-Dockerfile
 node_modules
 npm-debug.log
+.git
+.github
+.claude
+docs
+deploy
+dist
+public/js
+data/*
+!data/mots.txt
