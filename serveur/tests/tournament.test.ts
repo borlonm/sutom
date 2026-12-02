@@ -210,4 +210,19 @@ describe("tournament API: seasons, handicaps, rankings", () => {
     assert.equal(vue.jour.nbTrouves, 2);
     assert.equal(vue.jour.resultats, null);
   });
+
+  it("names who pays the apéro: the last of the current season", async () => {
+    const tournoi = (await admin.get("/api/accueil")).corps.tournois.find((t: { id: number }) => t.id === groupeId);
+    const classement = (await admin.get(`/api/groupes/${groupeId}/classement`)).corps.lignes;
+    assert.equal(tournoi.apero.pseudo, classement[classement.length - 1].pseudo);
+    assert.equal(tournoi.finDeSaison, null); // no season ended in the last 14 days
+  });
+
+  it("gives the cumulative points day by day for the chart", async () => {
+    const courbe = (await admin.get(`/api/groupes/${groupeId}/courbe`)).corps;
+    // Yesterday (10-04) is still playable and the admin has not found it: hidden, like in the ranking
+    assert.deepEqual(courbe.dates, ["2026-10-01", "2026-10-02", "2026-10-03", "2026-10-05"]);
+    const serieAdmin = courbe.series.find((serie: { joueur: { pseudo: string } }) => serie.joueur.pseudo === "Admin");
+    assert.deepEqual(serieAdmin.cumul, [0, 0, 0, 1]);
+  });
 });

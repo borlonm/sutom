@@ -101,8 +101,25 @@ export function addDashboardRoutes(api: Router, ctx: Contexte, { route }: Helper
               .get(groupe.id, today) as { nb: number }
           ).nb;
 
+          // "Qui paie l'apéro" (#19): the last of the current season; end of season (#20): podium of the season that just ended
+          const seasons = listSeasons(ctx, groupe.id);
+          const apero = classement.length >= 2 && classement.some((ligne) => ligne.points > 0) ? classement[classement.length - 1] : null;
+          const terminee = seasons.filter((s) => s.end <= today && decalerDate(s.end, 14) > today).pop();
+          const finDeSaison = terminee
+            ? (() => {
+                const lignes = standings(ctx, groupe.id, joueur.id, terminee.start, decalerDate(terminee.end, -1));
+                return {
+                  saison: seasonApi(ctx, terminee),
+                  podium: lignes.slice(0, 3).map((ligne) => ({ id: ligne.id, pseudo: ligne.pseudo, couleur: ligne.couleur, rang: ligne.rank, points: ligne.points })),
+                  apero: lignes.length >= 2 ? { id: lignes[lignes.length - 1].id, pseudo: lignes[lignes.length - 1].pseudo, couleur: lignes[lignes.length - 1].couleur } : null,
+                };
+              })()
+            : null;
+
           return {
             id: groupe.id,
+            apero: apero ? { id: apero.id, pseudo: apero.pseudo, couleur: apero.couleur } : null,
+            finDeSaison,
             nom: groupe.nom,
             estAdmin: groupe.adminId === joueur.id,
             nbMembres: membres.length,

@@ -107,6 +107,7 @@ export interface ProfilApi extends Joueur {
     nbEssaisMoyen: number | null;
   };
   victoires: Array<{ groupeId: number; nom: string; nb: number }>;
+  trophees?: Array<{ groupeId: number; nom: string; saison: string }>;
   tournois?: Array<{ groupeId: number; nom: string; saison: { id: number; nom: string } | null; rang: number | null; nbJoueurs: number; points: number | null; miss: number | null; handicap: number }>;
   historique: Array<{ date: string; numero: number; mot?: string; trouve: boolean; temps: number | null; nbEssais: number }>;
 }
@@ -145,6 +146,8 @@ export interface AccueilApi {
     handicap: number;
     podium: Array<Joueur & { rang: number; points: number }>;
     jour: { nbTrouves: number; resultats: ResultatsDuJourApi | null };
+    apero: Joueur | null;
+    finDeSaison: { saison: SaisonApi; podium: Array<Joueur & { rang: number; points: number }>; apero: Joueur | null } | null;
   }>;
 }
 
