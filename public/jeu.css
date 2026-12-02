@@ -1217,3 +1217,48 @@ body.vue-accueil #input-area {
     font-size: 22px;
   }
 }
+
+/* --- Word statistics (#33) --- */
+.barres {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.barre-ligne {
+  display: grid;
+  grid-template-columns: 5.5em 1fr 4em;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.barre {
+  height: 12px;
+  border-radius: 6px;
+  background-color: rgba(128, 128, 128, 0.25);
+  overflow: hidden;
+}
+
+.barre-remplissage {
+  display: block;
+  height: 100%;
+  background-color: var(--couleur-fond-grille);
+}
+
+.barre-valeur {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-mots input[type="text"] {
+  font: inherit;
+  padding: 0.4em 0.5em;
+  border-radius: 8px;
+  border: 1px solid var(--couleur-bordure);
+}
+
+.stats-mots ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
