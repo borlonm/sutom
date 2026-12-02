@@ -65,6 +65,26 @@ const MIGRATIONS: Array<string> = [
 
   CREATE INDEX parties_date ON parties(date);
   `,
+  // 2: seasons and fixed handicaps (#11, #13). Points are never stored: they are recalculated from the raw times.
+  `
+  CREATE TABLE saisons (
+    id INTEGER PRIMARY KEY,
+    groupe_id INTEGER NOT NULL REFERENCES groupes(id) ON DELETE CASCADE,
+    nom TEXT NOT NULL,
+    debut TEXT NOT NULL,
+    duree_mois INTEGER NOT NULL CHECK (duree_mois BETWEEN 1 AND 24),
+    mode_handicap TEXT NOT NULL CHECK (mode_handicap IN ('fixe', 'flottant')),
+    cree_le INTEGER NOT NULL
+  );
+  CREATE INDEX saisons_groupe ON saisons(groupe_id, debut);
+
+  CREATE TABLE handicaps (
+    saison_id INTEGER NOT NULL REFERENCES saisons(id) ON DELETE CASCADE,
+    joueur_id INTEGER NOT NULL REFERENCES joueurs(id) ON DELETE CASCADE,
+    valeur REAL NOT NULL,
+    PRIMARY KEY (saison_id, joueur_id)
+  );
+  `,
 ];
 
 export function ouvrirBdd(chemin: string): Bdd {
