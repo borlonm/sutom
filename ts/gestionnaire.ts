@@ -20,6 +20,7 @@ import Api, { EtatPartieApi, ResultatEssaiApi } from "./api";
 import Session from "./session";
 import EspaceJoueur from "./espaceJoueur";
 import { bouton, dateDepuisApi, el } from "./dom";
+import Accueil from "./accueil";
 
 export default class Gestionnaire {
   private _grille: Grille | null = null;
@@ -34,6 +35,8 @@ export default class Gestionnaire {
   private readonly _themeManager: ThemeManager;
   private readonly _audioPanel: AudioPanel;
   private readonly _notesMaJPanel: NotesMaJPanel;
+  private readonly _accueil: Accueil;
+  private _quandCharge: "aujourdhui" | "veille" = "aujourdhui";
 
   // Le mot reste côté serveur : on ne connaît que sa longueur et sa première lettre
   private _etat: EtatPartieApi | null = null;
@@ -59,9 +62,22 @@ export default class Gestionnaire {
     this._configurationPanel = new ConfigurationPanel(this._panelManager, this._audioPanel, this._themeManager);
     this._notesMaJPanel = new NotesMaJPanel(this._panelManager);
     this._espaceJoueur = new EspaceJoueur(this._panelManager);
+    // Home page first; the grid shows when the player chooses to play
+    this._accueil = new Accueil(this._espaceJoueur, {
+      jouer: () => {
+        if (this._quandCharge !== "aujourdhui") this.chargerPartie("aujourdhui");
+        this._accueil.cacher();
+      },
+      jouerVeille: () => {
+        this._accueil.cacher();
+        this.jouerPartieVeille();
+      },
+      entrainement: () => NotificationMessage.ajouterNotification("L'entraînement arrive bientôt."),
+    });
 
     Session.charger().then(() => {
       this.chargerPartie("aujourdhui");
+      this._accueil.afficher();
       // A password reset link (from a tournament admin) or an invite link comes before the rules
       if (!this._espaceJoueur.traiterReinitialisation() && !this._espaceJoueur.traiterInvitation()) this.afficherReglesSiNecessaire();
     });
@@ -73,6 +89,7 @@ export default class Gestionnaire {
 
   // partieLocale : partie déjà chargée depuis le navigateur (cas de la veille, sans compte)
   private chargerPartie(quand: "aujourdhui" | "veille", partieLocale?: PartieEnCours): void {
+    this._quandCharge = quand;
     Api.requete<EtatPartieApi>("GET", `/parties/${quand}`).then(
       (etat) => {
         this._etat = etat;

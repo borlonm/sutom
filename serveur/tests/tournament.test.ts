@@ -186,4 +186,28 @@ describe("tournament API: seasons, handicaps, rankings", () => {
     assert.equal(tournoi.rang, 2);
     assert.equal(tournoi.handicap, 0.3);
   });
+
+  it("gives the home page everything in one request: today's grid, stats, tournaments and the day's comparison", async () => {
+    assert.equal((await env.client().get("/api/accueil")).corps.joueur, null);
+
+    const accueil = (await admin.get("/api/accueil")).corps;
+    assert.equal(accueil.aujourdhui.statut, "trouve");
+    assert.equal(accueil.veille.statut, "a-jouer");
+    assert.equal(accueil.stats.nbTrouvees, 1);
+    assert.equal(accueil.stats.serieActuelle, 1);
+    const tournoi = accueil.tournois.find((t: { id: number }) => t.id === groupeId);
+    assert.equal(tournoi.rang, 1);
+    assert.equal(tournoi.podium[0].pseudo, "Admin");
+    assert.equal(tournoi.jour.nbTrouves, 2);
+    assert.equal(tournoi.jour.resultats.joueurs.length, 3);
+
+    // Before finding the word: only how many found it, no times
+    const curieux = env.client();
+    await curieux.inscrire("Curieux2");
+    const code = (await admin.get(`/api/groupes/${groupeId}`)).corps.groupe.codeInvitation;
+    await curieux.post(`/api/invitations/${code}`);
+    const vue = (await curieux.get("/api/accueil")).corps.tournois[0];
+    assert.equal(vue.jour.nbTrouves, 2);
+    assert.equal(vue.jour.resultats, null);
+  });
 });
