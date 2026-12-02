@@ -944,3 +944,19 @@ h1 {
   padding: 4px;
   font: inherit;
 }
+
+/* --- Members and admin tools (#32) --- */
+.bouton.bouton-petit {
+  padding: 2px 8px;
+  font-size: 0.85em;
+  margin: 2px;
+}
+
+.bouton.bouton-danger {
+  background-color: var(--couleur-bien-place);
+  border-color: var(--couleur-bien-place);
+}
+
+.actions-membre {
+  text-align: right;
+}

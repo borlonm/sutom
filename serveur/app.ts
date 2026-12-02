@@ -32,6 +32,7 @@ import { MotIndisponible } from "./motsDuJour";
 import { commencerPartie, etatPartie, motVisible, proposerMot } from "./parties";
 import { clientIp, FAILED_LOGIN_WINDOW_MS, MINUTE_MS, RateLimiter, SIGN_UP_WINDOW_MS } from "./rateLimit";
 import { addTournamentRoutes, withPoints } from "./tournamentRoutes";
+import { addAdminRoutes } from "./adminRoutes";
 
 type Route = (req: Request, res: Response) => Promise<unknown> | unknown;
 
@@ -373,6 +374,14 @@ export function creerApp(ctx: Contexte): express.Express {
   );
 
   addTournamentRoutes(api, ctx, { route, exigerJoueur, idDepuis });
+  addAdminRoutes(api, ctx, {
+    route,
+    exigerJoueur,
+    idDepuis,
+    ouvrirSession,
+    tentativeAutorisee: (ip) => inscriptionsParIp.take(ip),
+    exigerHachagePossible,
+  });
 
   // --- Profils ---
 
