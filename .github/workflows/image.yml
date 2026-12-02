@@ -24,6 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Fails on any high or critical advisory in the dependencies the site runs with
+      - run: npm audit --omit=dev --audit-level=high
       - run: node utils/nettoyage.js
       - run: npm test
 
