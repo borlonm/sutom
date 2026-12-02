@@ -4,6 +4,8 @@ export const FUSEAU_PAR_DEFAUT = "Europe/Brussels";
 
 // Grille n°1 = 08/01/2022 (même origine que InstanceConfiguration.dateOrigine)
 const ORIGINE_UTC = Date.UTC(2022, 0, 8);
+// First grid: no word exists before this date, so it is never fetched
+export const PREMIERE_GRILLE = "2022-01-08";
 const UN_JOUR = 24 * 3600 * 1000;
 
 export function dateLocale(instant: number, fuseau: string): string {

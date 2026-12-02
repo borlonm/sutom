@@ -7,7 +7,7 @@ import { describe, it } from "node:test";
 import { dateLocale, decalerDate, estDateValide, numeroGrille } from "../dates";
 import { analyserMot, nettoyerMot, StatutLettre, verifierProposition } from "../mots";
 import { ouvrirBdd } from "../bdd";
-import { MotIndisponible, MotsDuJour, SourceOfficielle } from "../motsDuJour";
+import { DUREE_ECHEC_MS, MotIndisponible, MotsDuJour, SourceOfficielle } from "../motsDuJour";
 import { backupDatabase } from "../backup";
 
 const B = StatutLettre.BienPlace;
@@ -107,6 +107,53 @@ describe("mot du jour", () => {
     const bdd = ouvrirBdd(":memory:");
     const mots = new MotsDuJour(bdd, { nom: "test", recuperer: async () => "<html>" }, () => 0);
     await assert.rejects(mots.getMot("2026-10-05"), MotIndisponible);
+    bdd.close();
+  });
+
+  it("never fetches a date before the first grid", async () => {
+    const bdd = ouvrirBdd(":memory:");
+    let appels = 0;
+    const mots = new MotsDuJour(bdd, { nom: "test", recuperer: async () => (appels++, "CHATEAUX") }, () => 0);
+    await assert.rejects(mots.getMot("2022-01-07"), MotIndisponible);
+    await assert.rejects(mots.getMot("1999-01-01"), MotIndisponible);
+    assert.equal(appels, 0);
+    bdd.close();
+  });
+
+  it("does not fetch a failed date again before the delay, then retries", async () => {
+    const bdd = ouvrirBdd(":memory:");
+    let maintenant = 0;
+    let appels = 0;
+    const source = {
+      nom: "test",
+      recuperer: async () => {
+        appels++;
+        if (appels === 1) throw new MotIndisponible("absent");
+        return "CHATEAUX";
+      },
+    };
+    const mots = new MotsDuJour(bdd, source, () => maintenant);
+    await assert.rejects(mots.getMot("2026-10-05"), MotIndisponible);
+    await assert.rejects(mots.getMot("2026-10-05"), MotIndisponible);
+    assert.equal(appels, 1);
+
+    maintenant = DUREE_ECHEC_MS + 1;
+    assert.equal(await mots.getMot("2026-10-05"), "CHATEAUX");
+    assert.equal(appels, 2);
+    bdd.close();
+  });
+
+  it("shares a single fetch between concurrent requests for the same date", async () => {
+    const bdd = ouvrirBdd(":memory:");
+    let appels = 0;
+    const mots = new MotsDuJour(
+      bdd,
+      { nom: "test", recuperer: () => new Promise<string>((resoudre) => setTimeout(() => resoudre((appels++, "CHATEAUX")), 10)) },
+      () => 0
+    );
+    const resultats = await Promise.all([mots.getMot("2026-10-05"), mots.getMot("2026-10-05"), mots.getMot("2026-10-05")]);
+    assert.deepEqual(resultats, ["CHATEAUX", "CHATEAUX", "CHATEAUX"]);
+    assert.equal(appels, 1);
     bdd.close();
   });
 });

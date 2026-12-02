@@ -1,5 +1,5 @@
 import { Bdd } from "./bdd";
-import { decalerDate, dateLocale, estDateValide } from "./dates";
+import { decalerDate, dateLocale, estDateValide, PREMIERE_GRILLE } from "./dates";
 import { MotsDuJour } from "./motsDuJour";
 
 export interface Contexte {
@@ -30,6 +30,7 @@ export function resoudreDate(ctx: Contexte, parametre: string): string {
   else if (!estDateValide(parametre)) throw new ErreurHttp(400, "Date invalide.");
 
   if (date > jour) throw new ErreurHttp(404, "Pas encore de grille pour cette date.");
+  if (date < PREMIERE_GRILLE) throw new ErreurHttp(404, "Pas de grille pour cette date.");
   return date;
 }
 
