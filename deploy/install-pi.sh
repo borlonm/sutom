@@ -57,6 +57,16 @@ fi
 usermod -aG docker "$SUDO_USER"
 systemctl enable --now docker
 
+# Raspberry Pi OS boots with the memory cgroup off: without it the containers' memory limits are ignored
+REBOOT_NEEDED=no
+CMDLINE=/boot/firmware/cmdline.txt
+if [ -f "$CMDLINE" ] && ! grep -q "cgroup_memory=1" "$CMDLINE"; then
+  # cmdline.txt must stay a single line
+  sed -i '1 s/$/ cgroup_enable=memory cgroup_memory=1/' "$CMDLINE"
+  REBOOT_NEEDED=yes
+  echo "Memory cgroup enabled in $CMDLINE (applied after a reboot)"
+fi
+
 step "Fewer writes to the microSD card"
 mkdir -p /etc/systemd/journald.conf.d
 cat > /etc/systemd/journald.conf.d/sutom-volatile.conf <<'EOF'
@@ -139,3 +149,7 @@ if [ ! -f "$TARGET/rclone/rclone.conf" ]; then
   echo "Still to do: set up OneDrive for backups, see docs/HOSTING.md > Backups."
 fi
 echo "Log out and back in over SSH to use docker without sudo."
+if [ "$REBOOT_NEEDED" = yes ]; then
+  echo
+  echo "REBOOT NEEDED so the containers' memory limits apply: sudo reboot  (the site restarts by itself)"
+fi
