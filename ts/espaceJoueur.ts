@@ -87,6 +87,7 @@ export default class EspaceJoueur {
           { class: "formulaire-actions" },
           bouton("Mon profil", () => this.afficherProfil(joueur.id)),
           bouton("Mes tournois", () => this.afficherGroupes()),
+          bouton("Supprimer mon compte", () => this.afficherSuppressionCompte(), "bouton bouton-secondaire"),
           bouton(
             "Se déconnecter",
             () =>
@@ -170,6 +171,7 @@ export default class EspaceJoueur {
         bouton("Classement", () => this.afficherClassement(groupe, "courante")),
         bouton("Résultats du jour", () => this.afficherResultatsDuJour(groupe)),
         bouton(groupe.estAdmin ? "Saisons et handicaps" : "Saisons", () => this.afficherSaisons(groupe), "bouton bouton-secondaire"),
+        bouton(groupe.estAdmin ? "Gérer les membres" : "Membres", () => this.afficherMembres(groupe), "bouton bouton-secondaire"),
         bouton("Historique", () => this.afficherHistorique(groupe, "date")),
         groupe.estAdmin
           ? bouton(
@@ -275,6 +277,181 @@ export default class EspaceJoueur {
         ),
       (raison) => this.erreur(groupe.nom, raison, () => this.afficherGroupes())
     );
+  }
+
+  // --- Membres et outils de l'admin (#32, #6) ---
+
+  public afficherMembres(groupe: GroupeApi): void {
+    this.chargement(groupe.nom);
+    Api.requete<{ groupe: GroupeApi }>("GET", `/groupes/${groupe.id}`).then(
+      ({ groupe: detail }) => {
+        const moi = Session.joueur;
+        const zoneLien = el("div", { class: "zone-lien-reinitialisation" });
+        const action = (texte: string, confirmation: string | null, requete: () => Promise<unknown>, ensuite: () => void) =>
+          bouton(
+            texte,
+            () => {
+              if (confirmation && !window.confirm(confirmation)) return;
+              requete().then(ensuite, (raison) => NotificationMessage.ajouterNotification(Api.messageErreur(raison)));
+            },
+            "bouton bouton-secondaire bouton-petit"
+          );
+
+        // The reset link is shown once, to copy and send to the player by hand
+        const afficherLien = (membre: Joueur, code: string) => {
+          const lien = `${window.location.origin}${window.location.pathname}?reinitialiser=${encodeURIComponent(code)}`;
+          const copie = el("button", { type: "button", class: "bouton bouton-secondaire" }, "Copier");
+          CopieHelper.attacheBoutonCopieLien(copie, lien, "Lien copié.");
+          zoneLien.innerHTML = "";
+          zoneLien.appendChild(
+            el(
+              "div",
+              { class: "carte-groupe" },
+              el("p", {}, "Lien pour que ", el("strong", {}, membre.pseudo), " choisisse un nouveau mot de passe. Il ne marche qu'une fois, pendant 24 heures : envoyez-le-lui en privé."),
+              el("div", { class: "invitation" }, el("input", { type: "text", readonly: "", value: lien, "aria-label": "Lien de réinitialisation" }), copie)
+            )
+          );
+        };
+
+        const lignes = (detail.membres ?? []).map((membre) => {
+          const estMoi = moi !== null && membre.id === moi.id;
+          const actions =
+            detail.estAdmin && !estMoi
+              ? [
+                  action(
+                    "Lien mot de passe",
+                    null,
+                    () =>
+                      Api.requete<{ code: string }>("POST", `/groupes/${groupe.id}/membres/${membre.id}/reinitialisation`).then(({ code }) =>
+                        afficherLien(membre, code)
+                      ),
+                    () => undefined
+                  ),
+                  action(
+                    "Nommer admin",
+                    `${membre.pseudo} deviendra l'admin de « ${groupe.nom} » et vous ne le serez plus. Continuer ?`,
+                    () => Api.requete("POST", `/groupes/${groupe.id}/admin`, { joueurId: membre.id }),
+                    () => this.afficherGroupes()
+                  ),
+                  action(
+                    "Retirer",
+                    `Retirer ${membre.pseudo} du tournoi ? Ses parties restent, mais il n'apparaîtra plus dans les classements.`,
+                    () => Api.requete("DELETE", `/groupes/${groupe.id}/membres/${membre.id}`),
+                    () => this.afficherMembres(groupe)
+                  ),
+                ]
+              : [];
+          return el(
+            "tr",
+            {},
+            el("td", {}, pastilleJoueur(membre), membre.id === detail.adminId ? el("span", { class: "badge" }, "admin") : null),
+            el("td", { class: "actions-membre" }, ...actions)
+          );
+        });
+
+        this.afficherPanneau(
+          groupe.nom,
+          el(
+            "div",
+            { class: "espace-joueur" },
+            this.retour("← Mes tournois", () => this.afficherGroupes()),
+            el("h3", {}, "Membres"),
+            el("table", { class: "resultats-tableau" }, ...lignes),
+            zoneLien,
+            detail.estAdmin
+              ? el("p", { class: "formulaire-aide" }, "Un membre a oublié son mot de passe ? Créez-lui un lien et envoyez-le-lui : c'est le seul moyen de le réinitialiser.")
+              : el(
+                  "div",
+                  { class: "formulaire-actions" },
+                  action(
+                    "Quitter le tournoi",
+                    `Quitter « ${groupe.nom} » ? Il faudra un nouveau lien d'invitation pour revenir.`,
+                    () => Api.requete("DELETE", `/groupes/${groupe.id}/membres/moi`),
+                    () => this.afficherGroupes()
+                  )
+                )
+          )
+        );
+      },
+      (raison) => this.erreur(groupe.nom, raison, () => this.afficherGroupes())
+    );
+  }
+
+  private afficherSuppressionCompte(): void {
+    const motDePasse = el("input", { type: "password", id: "suppression-mot-de-passe", autocomplete: "current-password", required: "" });
+    const erreur = el("p", { class: "formulaire-erreur", role: "alert" });
+    const formulaire = el(
+      "form",
+      { class: "formulaire" },
+      this.retour("← Mon compte", () => this.afficherCompte()),
+      el("p", {}, "Votre compte, vos parties et vos résultats seront supprimés définitivement. Un tournoi dont vous êtes le seul membre est supprimé avec."),
+      el("label", { for: "suppression-mot-de-passe" }, "Mot de passe, pour confirmer"),
+      motDePasse,
+      erreur,
+      el("div", { class: "formulaire-actions" }, el("button", { type: "submit", class: "bouton bouton-danger" }, "Supprimer définitivement"))
+    );
+    formulaire.addEventListener("submit", (event) => {
+      event.preventDefault();
+      Api.requete("DELETE", "/moi", { motDePasse: motDePasse.value }).then(
+        () => {
+          Session.definir(null);
+          window.location.reload();
+        },
+        (raison) => (erreur.textContent = Api.messageErreur(raison))
+      );
+    });
+    this.afficherPanneau("Supprimer mon compte", formulaire);
+    motDePasse.focus();
+  }
+
+  // --- Lien de réinitialisation (?reinitialiser=<code>), créé par l'admin d'un tournoi ---
+
+  // Renvoie vrai si le panneau de réinitialisation a été affiché
+  public traiterReinitialisation(): boolean {
+    const code = new URLSearchParams(window.location.search).get("reinitialiser");
+    if (!code) return false;
+    const oublier = () => window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+
+    Api.requete<{ pseudo: string }>("GET", `/reinitialisations/${encodeURIComponent(code)}`).then(
+      ({ pseudo }) => {
+        const motDePasse = el("input", { type: "password", id: "reinit-mot-de-passe", autocomplete: "new-password", minlength: "8", required: "" });
+        const confirmation = el("input", { type: "password", id: "reinit-confirmation", autocomplete: "new-password", minlength: "8", required: "" });
+        const erreur = el("p", { class: "formulaire-erreur", role: "alert" });
+        const formulaire = el(
+          "form",
+          { class: "formulaire" },
+          el("p", {}, "Choisissez un nouveau mot de passe pour ", el("strong", {}, pseudo), "."),
+          el("label", { for: "reinit-mot-de-passe" }, "Nouveau mot de passe (8 caractères minimum)"),
+          motDePasse,
+          el("label", { for: "reinit-confirmation" }, "Le même, encore une fois"),
+          confirmation,
+          erreur,
+          el("div", { class: "formulaire-actions" }, el("button", { type: "submit", class: "bouton" }, "Enregistrer et me connecter"))
+        );
+        formulaire.addEventListener("submit", (event) => {
+          event.preventDefault();
+          if (motDePasse.value !== confirmation.value) {
+            erreur.textContent = "Les deux mots de passe ne sont pas identiques.";
+            return;
+          }
+          Api.requete<{ joueur: Joueur }>("POST", `/reinitialisations/${encodeURIComponent(code)}`, { motDePasse: motDePasse.value }).then(
+            ({ joueur }) => {
+              Session.definir(joueur);
+              oublier();
+              window.location.reload();
+            },
+            (raison) => (erreur.textContent = Api.messageErreur(raison))
+          );
+        });
+        this.afficherPanneau("Nouveau mot de passe", formulaire);
+        motDePasse.focus();
+      },
+      (raison) => {
+        oublier();
+        NotificationMessage.ajouterNotification(Api.messageErreur(raison));
+      }
+    );
+    return true;
   }
 
   // --- Historique des mots ---

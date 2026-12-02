@@ -85,6 +85,15 @@ const MIGRATIONS: Array<string> = [
     PRIMARY KEY (saison_id, joueur_id)
   );
   `,
+  // 3: password reset links created by a tournament admin (#6, #32). Only a hash of the code is stored.
+  `
+  CREATE TABLE reinitialisations (
+    hash_code TEXT PRIMARY KEY,
+    joueur_id INTEGER NOT NULL REFERENCES joueurs(id) ON DELETE CASCADE,
+    cree_par INTEGER REFERENCES joueurs(id) ON DELETE SET NULL,
+    expire_le INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function ouvrirBdd(chemin: string): Bdd {

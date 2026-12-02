@@ -62,8 +62,8 @@ export default class Gestionnaire {
 
     Session.charger().then(() => {
       this.chargerPartie("aujourdhui");
-      // Un lien d'invitation passe avant les règles
-      if (!this._espaceJoueur.traiterInvitation()) this.afficherReglesSiNecessaire();
+      // A password reset link (from a tournament admin) or an invite link comes before the rules
+      if (!this._espaceJoueur.traiterReinitialisation() && !this._espaceJoueur.traiterInvitation()) this.afficherReglesSiNecessaire();
     });
   }
 
