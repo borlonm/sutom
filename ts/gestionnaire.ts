@@ -21,6 +21,7 @@ import Session from "./session";
 import EspaceJoueur from "./espaceJoueur";
 import { bouton, dateDepuisApi, el } from "./dom";
 import Accueil from "./accueil";
+import Entrainement from "./entrainement";
 
 export default class Gestionnaire {
   private _grille: Grille | null = null;
@@ -72,7 +73,7 @@ export default class Gestionnaire {
         this._accueil.cacher();
         this.jouerPartieVeille();
       },
-      entrainement: () => NotificationMessage.ajouterNotification("L'entraînement arrive bientôt."),
+      entrainement: (source) => new Entrainement(this._panelManager).ouvrir(source),
     });
 
     Session.charger().then(() => {

@@ -1139,3 +1139,30 @@ body.vue-accueil #input-area {
     font-size: 16px;
   }
 }
+
+/* --- Practice and completion (#1, #34) --- */
+.entrainement .mini-grille {
+  align-self: center;
+}
+
+.entrainement input[type="text"] {
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-family: "RobotoMono Regular", monospace;
+}
+
+.completion-barre {
+  height: 10px;
+  border-radius: 5px;
+  background-color: rgba(128, 128, 128, 0.3);
+  overflow: hidden;
+}
+
+.completion-remplissage {
+  height: 100%;
+  background-color: var(--couleur-fond-grille);
+}
+
+.completion p {
+  margin-top: 4px;
+}

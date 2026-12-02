@@ -133,6 +133,7 @@ export interface AccueilApi {
     serieActuelle: number;
     meilleureSerie: number;
   };
+  completion?: { total: number; trouves: number; pourcentage: number; parLongueur: Array<{ longueur: number; total: number; trouves: number }> };
   tournois?: Array<{
     id: number;
     nom: string;
