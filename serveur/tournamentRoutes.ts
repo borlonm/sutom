@@ -6,6 +6,8 @@ import { Groupe, groupeDuMembre, membresDuGroupe, ResultatsDuJour } from "./grou
 import { round2 } from "./scoring";
 import { createSeason, deleteSeason, fixedHandicaps, hasStarted, listSeasons, Season, seasonOfGroup, seasonOn, setFixedHandicaps, updateSeason } from "./seasons";
 import { computeDays, firstDay, seasonWinners, standings } from "./standings";
+import { motVisible } from "./parties";
+import { membresDuGroupe as membres } from "./groupes";
 
 // Seasons, handicaps and rankings of a tournament (#11, #13, #15), and the points added to the daily results (#14)
 
@@ -139,6 +141,35 @@ export function addTournamentRoutes(api: Router, ctx: Contexte, { route, exigerJ
       const memberIds = membresDuGroupe(ctx, groupe.id).map((joueur) => joueur.id);
       const values = setFixedHandicaps(ctx, season, req.body.handicaps, memberIds);
       return { handicaps: memberIds.map((id) => ({ joueurId: id, valeur: values.get(id) ?? 0 })) };
+    })
+  );
+
+  // --- Cumulative points chart (#16): one line per player, day by day (no spoiler: same days as the ranking) ---
+
+  api.get(
+    "/groupes/:id/courbe",
+    route((req, res) => {
+      const { joueur, groupe } = membre(req, res);
+      const seasons = listSeasons(ctx, groupe.id);
+      const periode = typeof req.query.periode === "string" ? req.query.periode : "courante";
+      const season = periode === "courante" ? seasonOn(seasons, aujourdhui(ctx)) : seasonOfGroup(ctx, groupe.id, idDepuis(periode));
+      if (!season) return { dates: [], series: [] };
+      const today = aujourdhui(ctx);
+      const last = decalerDate(season.end, -1) < today ? decalerDate(season.end, -1) : today;
+      const days = season.start <= last ? computeDays(ctx, groupe.id, season.start, last).filter((day) => motVisible(ctx, joueur.id, day.date)) : [];
+      return {
+        dates: days.map((day) => day.date),
+        series: membres(ctx, groupe.id).map((membreDuGroupe) => {
+          let cumul = 0;
+          return {
+            joueur: membreDuGroupe,
+            cumul: days.map((day) => {
+              cumul += day.points.get(membreDuGroupe.id)?.points ?? 0;
+              return round2(cumul);
+            }),
+          };
+        }),
+      };
     })
   );
 

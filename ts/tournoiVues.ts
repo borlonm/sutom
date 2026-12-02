@@ -251,3 +251,52 @@ function formulaireSaison(groupe: { id: number }, saison: SaisonApi | null, rafr
   });
   return formulaire;
 }
+
+export interface CourbeApi {
+  dates: Array<string>;
+  series: Array<{ joueur: Joueur; cumul: Array<number> }>;
+}
+
+// Cumulative points chart (#16), drawn in SVG: one line per player in their color, like the Google Sheet chart
+export function graphiqueCumul(courbe: CourbeApi): HTMLElement {
+  if (courbe.dates.length < 2) return el("p", { class: "formulaire-aide" }, "La courbe apparaîtra après quelques jours de jeu.");
+  const NS = "http://www.w3.org/2000/svg";
+  const largeur = 600;
+  const hauteur = 260;
+  const marge = { gauche: 34, droite: 10, haut: 10, bas: 24 };
+  const max = Math.max(1, ...courbe.series.map((serie) => serie.cumul[serie.cumul.length - 1] ?? 0));
+  const x = (index: number) => marge.gauche + (index * (largeur - marge.gauche - marge.droite)) / (courbe.dates.length - 1);
+  const y = (valeur: number) => hauteur - marge.bas - (valeur * (hauteur - marge.haut - marge.bas)) / max;
+  const svgEl = (balise: string, attributs: { [nom: string]: string | number }) => {
+    const element = document.createElementNS(NS, balise);
+    for (const nom in attributs) element.setAttribute(nom, String(attributs[nom]));
+    return element;
+  };
+
+  const svg = svgEl("svg", { viewBox: `0 0 ${largeur} ${hauteur}`, class: "graphique-cumul", role: "img", "aria-label": "Points cumulés jour par jour" });
+  // Horizontal guides with their values
+  const pas = max <= 5 ? 1 : max <= 20 ? 5 : 10;
+  for (let valeur = 0; valeur <= max; valeur += pas) {
+    svg.appendChild(svgEl("line", { x1: marge.gauche, x2: largeur - marge.droite, y1: y(valeur), y2: y(valeur), class: "graphique-guide" }));
+    const texte = svgEl("text", { x: marge.gauche - 6, y: y(valeur) + 4, "text-anchor": "end", class: "graphique-texte" });
+    texte.textContent = String(valeur);
+    svg.appendChild(texte);
+  }
+  // First and last dates
+  [0, courbe.dates.length - 1].forEach((index) => {
+    const texte = svgEl("text", { x: x(index), y: hauteur - 6, "text-anchor": index === 0 ? "start" : "end", class: "graphique-texte" });
+    texte.textContent = formaterDate(courbe.dates[index]);
+    svg.appendChild(texte);
+  });
+  for (const serie of courbe.series) {
+    const points = serie.cumul.map((valeur, index) => `${x(index).toFixed(1)},${y(valeur).toFixed(1)}`).join(" ");
+    svg.appendChild(svgEl("polyline", { points, fill: "none", stroke: serie.joueur.couleur, "stroke-width": 2.5, "stroke-linejoin": "round" }));
+  }
+
+  return el(
+    "div",
+    { class: "graphique" },
+    svg as unknown as HTMLElement,
+    el("div", { class: "membres" }, ...courbe.series.map((serie) => pastilleJoueur(serie.joueur)))
+  );
+}

@@ -5,7 +5,7 @@ import NotificationMessage from "./notificationMessage";
 import PanelManager from "./panelManager";
 import ResultatsDisplayer from "./resultatsDisplayer";
 import Session from "./session";
-import { libellePeriode, tableauClassement, vueSaisons } from "./tournoiVues";
+import { CourbeApi, graphiqueCumul, libellePeriode, tableauClassement, vueSaisons } from "./tournoiVues";
 
 // Same palette as the server (comptes.ts)
 const COULEURS_JOUEUR = ["#e91e63", "#00bcd4", "#4caf50", "#ff9800", "#9c27b0", "#3f51b5", "#795548", "#607d8b"];
@@ -293,6 +293,7 @@ export default class EspaceJoueur {
         );
         choix.addEventListener("change", () => this.afficherClassement(groupe, choix.value));
 
+        const zoneCourbe = el("div", { class: "zone-courbe" });
         const titre =
           classement.periode.type === "tout"
             ? "Depuis le début du tournoi"
@@ -312,9 +313,16 @@ export default class EspaceJoueur {
             classement.periode.type === "courante" && !classement.periode.saison
               ? el("p", {}, groupe.estAdmin ? "Créez une saison pour lancer le classement." : "L'admin n'a pas encore créé de saison.")
               : tableauClassement(classement, (id) => this.afficherProfil(id)),
-            el("p", { class: "formulaire-aide" }, "Cliquez sur une colonne pour trier. Aujourd'hui ne compte qu'une fois votre mot trouvé.")
+            el("p", { class: "formulaire-aide" }, "Cliquez sur une colonne pour trier. Aujourd'hui ne compte qu'une fois votre mot trouvé."),
+            zoneCourbe
           )
         );
+        if (classement.periode.saison) {
+          Api.requete<CourbeApi>("GET", `/groupes/${groupe.id}/courbe?periode=${classement.periode.saison.id}`).then(
+            (courbe) => zoneCourbe.appendChild(el("div", {}, el("h3", {}, "Points cumulés"), graphiqueCumul(courbe))),
+            () => undefined
+          );
+        }
       },
       (raison) => this.erreur(groupe.nom, raison, () => this.afficherGroupes())
     );
@@ -635,6 +643,10 @@ export default class EspaceJoueur {
                     )
                   )
                 )
+              : null,
+            (profil.trophees ?? []).length > 0 ? el("h3", {}, "Trophées") : null,
+            (profil.trophees ?? []).length > 0
+              ? el("ul", { class: "liste-victoires" }, ...(profil.trophees ?? []).map((trophee) => el("li", {}, `🏆 ${trophee.saison} · ${trophee.nom}`)))
               : null,
             profil.victoires.length > 0 ? el("h3", {}, "Victoires") : null,
             profil.victoires.length > 0

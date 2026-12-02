@@ -1166,3 +1166,54 @@ body.vue-accueil #input-area {
 .completion p {
   margin-top: 4px;
 }
+
+/* --- Chart, apéro banner, end of season (#16, #19, #20) --- */
+.graphique-cumul {
+  width: 100%;
+  height: auto;
+  max-height: 300px;
+}
+
+.graphique-guide {
+  stroke: rgba(128, 128, 128, 0.35);
+  stroke-width: 1;
+}
+
+.graphique-texte {
+  fill: var(--couleur-police);
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.banniere-apero {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background-color: rgba(255, 189, 0, 0.15);
+  border: 1px solid rgba(255, 189, 0, 0.5);
+}
+
+.fin-de-saison {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background-color: rgba(0, 119, 199, 0.15);
+  border: 1px solid rgba(0, 119, 199, 0.5);
+}
+
+/* Account, tournament and practice panels: a long tournament name must not cover the content */
+.espace-joueur-panel #panel-fenetre-titre {
+  font-size: 26px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.espace-joueur-panel #panel-fenetre-header {
+  height: auto;
+  min-height: 48px;
+  align-items: center;
+}
+
+@media (max-width: 500px) {
+  .espace-joueur-panel #panel-fenetre-titre {
+    font-size: 22px;
+  }
+}

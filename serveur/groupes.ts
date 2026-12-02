@@ -4,7 +4,7 @@ import { aujourdhui, Contexte, ErreurHttp, estJouable } from "./contexte";
 import { decalerDate, numeroGrille } from "./dates";
 import { motVisible } from "./parties";
 import { listSeasons, seasonOn } from "./seasons";
-import { standings } from "./standings";
+import { seasonWinners, standings } from "./standings";
 
 export interface Groupe {
   id: number;
@@ -197,6 +197,7 @@ export interface Profil extends Joueur {
   };
   victoires: Array<{ groupeId: number; nom: string; nb: number }>;
   // Current season of each common tournament (#18): rank, points, MISS, handicap
+  trophees: Array<{ groupeId: number; nom: string; saison: string }>;
   tournois: Array<{ groupeId: number; nom: string; saison: { id: number; nom: string } | null; rang: number | null; nbJoueurs: number; points: number | null; miss: number | null; handicap: number }>;
   historique: Array<{ date: string; numero: number; mot?: string; trouve: boolean; temps: number | null; nbEssais: number }>;
 }
@@ -252,9 +253,18 @@ export function profilJoueur(ctx: Contexte, cibleId: number, demandeurId: number
     };
   });
 
+  // Season trophies (#20): seasons won in the tournaments shared with the requester
+  const trophees = groupesCommuns.flatMap((groupe) => {
+    const saisons = listSeasons(ctx, groupe.id);
+    return [...seasonWinners(ctx, groupe.id, demandeurId).entries()]
+      .filter(([, gagnants]) => gagnants.includes(cibleId))
+      .map(([saisonId]) => ({ groupeId: groupe.id, nom: groupe.nom, saison: saisons.find((s) => s.id === saisonId)?.name ?? "" }));
+  });
+
   return {
     ...joueur,
     tournois,
+    trophees,
     stats: {
       nbParties: visibles.length,
       nbTrouvees: trouvees.length,

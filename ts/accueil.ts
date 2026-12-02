@@ -192,10 +192,32 @@ export default class Accueil {
           `Aujourd'hui : ${tournoi.jour.nbTrouves} sur ${tournoi.nbMembres} ${tournoi.jour.nbTrouves > 1 ? "ont" : "a"} trouvé. Trouvez le mot pour voir leurs temps.`
         );
 
+    // End of season (#20): podium of the season that just ended, and who owes the apéro (#19)
+    const finDeSaison = tournoi.finDeSaison
+      ? el(
+          "div",
+          { class: "fin-de-saison" },
+          el("h3", {}, `🏆 Fin de « ${tournoi.finDeSaison.saison.nom} »`),
+          el(
+            "ol",
+            { class: "accueil-podium" },
+            ...tournoi.finDeSaison.podium.map((ligne) =>
+              el("li", {}, ["🥇", "🥈", "🥉"][ligne.rang - 1] ?? `${ligne.rang}.`, " ", pastilleJoueur(ligne), ` ${formaterPoints(ligne.points)} pt`)
+            )
+          ),
+          tournoi.finDeSaison.apero ? el("p", {}, "🍻 ", pastilleJoueur(tournoi.finDeSaison.apero), " doit l'apéro !") : null
+        )
+      : null;
+    const apero = tournoi.apero
+      ? el("p", { class: "banniere-apero" }, "🍻 Pour l'instant, c'est ", pastilleJoueur(tournoi.apero), " qui paie l'apéro.")
+      : null;
+
     return this.carte(
       titre,
+      finDeSaison,
       resume,
       podium,
+      apero,
       jour,
       el(
         "div",
