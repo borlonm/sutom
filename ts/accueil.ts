@@ -9,7 +9,7 @@ import ResultatsDisplayer from "./resultatsDisplayer";
 export interface ActionsAccueil {
   jouer: () => void;
   jouerVeille: () => void;
-  entrainement: () => void;
+  entrainement: (source: "hasard" | "archive") => void;
 }
 
 export default class Accueil {
@@ -105,11 +105,25 @@ export default class Accueil {
     }
     for (const tournoi of tournois) this._zone.appendChild(this.carteTournoi(tournoi));
 
+    const completion = accueil.completion;
     this._zone.appendChild(
       this.carte(
         "Entraînement",
-        el("p", {}, "Un mot au hasard, autant de fois que vous voulez. Ne compte ni dans les classements ni dans vos statistiques."),
-        el("div", { class: "accueil-actions" }, bouton("S'entraîner", () => this._actions.entrainement(), "bouton bouton-secondaire"))
+        el("p", {}, "Autant de mots que vous voulez, sans chrono. Ne compte ni dans les classements ni dans vos statistiques."),
+        completion
+          ? el(
+              "div",
+              { class: "completion" },
+              el("div", { class: "completion-barre" }, el("div", { class: "completion-remplissage", style: `width: ${completion.pourcentage}%` })),
+              el("p", { class: "formulaire-aide" }, `Complétion : ${completion.trouves} des ${completion.total} mots du SUTOM officiel trouvés (${completion.pourcentage.toLocaleString("fr-FR")} %).`)
+            )
+          : null,
+        el(
+          "div",
+          { class: "accueil-actions" },
+          bouton("Un mot au hasard", () => this._actions.entrainement("hasard"), "bouton bouton-secondaire"),
+          bouton("Une ancienne grille", () => this._actions.entrainement("archive"), "bouton bouton-secondaire")
+        )
       )
     );
 

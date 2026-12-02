@@ -34,6 +34,7 @@ import { clientIp, FAILED_LOGIN_WINDOW_MS, MINUTE_MS, RateLimiter, SIGN_UP_WINDO
 import { addTournamentRoutes, withPoints } from "./tournamentRoutes";
 import { addAdminRoutes } from "./adminRoutes";
 import { addDashboardRoutes } from "./dashboardRoutes";
+import { addPracticeRoutes } from "./practiceRoutes";
 
 type Route = (req: Request, res: Response) => Promise<unknown> | unknown;
 
@@ -376,6 +377,7 @@ export function creerApp(ctx: Contexte): express.Express {
 
   addTournamentRoutes(api, ctx, { route, exigerJoueur, idDepuis });
   addDashboardRoutes(api, ctx, { route });
+  addPracticeRoutes(api, ctx, { route, exigerJoueur, idDepuis });
   addAdminRoutes(api, ctx, {
     route,
     exigerJoueur,

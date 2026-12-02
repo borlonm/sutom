@@ -94,6 +94,20 @@ const MIGRATIONS: Array<string> = [
     expire_le INTEGER NOT NULL
   );
   `,
+  // 4: practice games (#1), never counted in rankings. An official past grid found in practice counts toward completion (#34).
+  `
+  CREATE TABLE entrainements (
+    id INTEGER PRIMARY KEY,
+    joueur_id INTEGER NOT NULL REFERENCES joueurs(id) ON DELETE CASCADE,
+    mot TEXT NOT NULL,
+    date_grille TEXT,
+    debut INTEGER NOT NULL,
+    fin INTEGER,
+    abandon INTEGER NOT NULL DEFAULT 0,
+    nb_essais INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX entrainements_joueur ON entrainements(joueur_id, date_grille);
+  `,
 ];
 
 export function ouvrirBdd(chemin: string): Bdd {

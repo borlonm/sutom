@@ -8,6 +8,7 @@ import { median } from "./scoring";
 import { listSeasons, seasonOn } from "./seasons";
 import { standings } from "./standings";
 import { seasonApi, withPoints } from "./tournamentRoutes";
+import { completion } from "./practiceRoutes";
 
 // Home page and player dashboard: everything the home screen shows, in one request
 
@@ -120,6 +121,7 @@ export function addDashboardRoutes(api: Router, ctx: Contexte, { route }: Helper
         aujourdhui: statutGrille(ctx, joueur.id, today),
         veille: statutGrille(ctx, joueur.id, veille),
         stats: statsJoueur(ctx, joueur.id),
+        completion: completion(ctx, joueur.id),
         tournois,
       };
     })
