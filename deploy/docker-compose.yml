@@ -26,6 +26,10 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # A flood or a leak cannot starve the Pi (4 GB RAM, 4 cores): SSH and Tailscale keep working
+    mem_limit: 512m
+    cpus: 2
+    pids_limit: 200
 
   # Tailscale node dedicated to the site (tag:sutom): serves https://sutom.<tailnet>.ts.net
   # through Funnel and can only reach the sutom container.
@@ -44,6 +48,9 @@ services:
       - ./tailscale/serve.json:/config/serve.json:ro
     depends_on:
       - sutom
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 200
 
 volumes:
   sutom-data:
