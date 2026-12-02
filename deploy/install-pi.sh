@@ -123,6 +123,9 @@ ufw status verbose
 step "Site files in $TARGET"
 install -d -m 755 "$TARGET" "$TARGET/tailscale"
 install -m 644 "$SOURCE/docker-compose.yml" "$TARGET/docker-compose.yml"
+# A running container keeps the old serve.json (the file is replaced, not edited): recreate it when it changes
+SERVE_CHANGED=no
+if ! cmp -s "$SOURCE/tailscale/serve.json" "$TARGET/tailscale/serve.json"; then SERVE_CHANGED=yes; fi
 install -m 644 "$SOURCE/tailscale/serve.json" "$TARGET/tailscale/serve.json"
 install -m 755 "$SOURCE/backup.sh" "$SOURCE/update.sh" "$SOURCE/restore.sh" "$SOURCE/check.sh" "$TARGET/"
 [ -f "$TARGET/.env" ] || install -m 640 "$SOURCE/env.example" "$TARGET/.env"
@@ -136,6 +139,7 @@ systemctl daemon-reload
 step "Start"
 if grep -qE '^TS_AUTHKEY=.+' "$TARGET/.env"; then
   (cd "$TARGET" && docker compose pull && docker compose up -d)
+  if [ "$SERVE_CHANGED" = yes ]; then (cd "$TARGET" && docker compose up -d --force-recreate tailscale); fi
   systemctl enable --now sutom-update.timer sutom-backup.timer
   (cd "$TARGET" && docker compose ps)
   echo "Site started: https://sutom.<your tailnet>.ts.net (see the Tailscale admin console)."
