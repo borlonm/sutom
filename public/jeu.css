@@ -891,3 +891,56 @@ h1 {
     font-size: 32px;
   }
 }
+
+/* --- Tournament: ranking, seasons, handicaps (#11, #13, #15) --- */
+.resultats-points {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.classement-tableau th {
+  font-weight: normal;
+  font-size: 0.85em;
+  padding: 4px 6px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.classement-tableau th.colonne-triable {
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.classement-tableau th.colonne-triee {
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.classement-tableau td.classement-valeur,
+.classement-tableau td.classement-rang {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.carte-saison {
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 8px 0;
+}
+
+.carte-saison summary {
+  cursor: pointer;
+}
+
+.handicaps input[type="number"] {
+  width: 5em;
+}
+
+.espace-joueur select {
+  margin: 6px 0;
+  padding: 4px;
+  font: inherit;
+}

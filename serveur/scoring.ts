@@ -12,7 +12,8 @@ export interface DayPoints {
   timeMs: number | null;
   rank: number | null;
   base: number;
-  handicap: number;
+  handicap: number; // applied to the points (0 for a MISS)
+  playerHandicap: number; // the player's handicap that day, even without finding the word
   points: number;
 }
 
@@ -34,14 +35,14 @@ export function dailyPoints(members: Array<number>, times: Map<number, number>, 
   for (const playerId of members) {
     const timeMs = times.get(playerId);
     if (timeMs === undefined) {
-      result.set(playerId, { playerId, found: false, timeMs: null, rank: null, base: 0, handicap: 0, points: 0 });
+      result.set(playerId, { playerId, found: false, timeMs: null, rank: null, base: 0, handicap: 0, playerHandicap: handicapOf(playerId), points: 0 });
       continue;
     }
     // Competition ranking: 1 + number of finishers strictly faster (to the second)
     const rank = 1 + finishers.filter((other) => seconds(times.get(other) as number) < seconds(timeMs)).length;
     const base = n <= 1 ? 1 : 1 - (rank - 1) / (n - 1);
     const handicap = handicapOf(playerId);
-    result.set(playerId, { playerId, found: true, timeMs, rank, base, handicap, points: clamp(base + handicap, 0, 1) });
+    result.set(playerId, { playerId, found: true, timeMs, rank, base, handicap, playerHandicap: handicap, points: clamp(base + handicap, 0, 1) });
   }
   return result;
 }

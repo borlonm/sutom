@@ -174,7 +174,7 @@ export function creerApp(ctx: Contexte): express.Express {
       const groupeInvite = typeof req.body.codeInvitation === "string" ? lireGroupeParCode(ctx, req.body.codeInvitation) : undefined;
       if (ctx.inscriptionSurInvitation && !groupeInvite) {
         const { nb } = ctx.bdd.prepare("SELECT COUNT(*) AS nb FROM joueurs").get() as { nb: number };
-        if (nb > 0) throw new ErreurHttp(403, "Il faut un lien d'invitation valable pour créer un compte : demandez-le à un membre du groupe.");
+        if (nb > 0) throw new ErreurHttp(403, "Il faut un lien d'invitation valable pour créer un compte : demandez-le à un membre du tournoi.");
       }
 
       exigerHachagePossible();
@@ -299,7 +299,7 @@ export function creerApp(ctx: Contexte): express.Express {
     route((req, res) => {
       const joueur = exigerJoueur(res);
       const nom = validerNomGroupe(req.body.nom);
-      if (!nom) throw new ErreurHttp(400, "Le nom du groupe doit faire entre 1 et 40 caractères.");
+      if (!nom) throw new ErreurHttp(400, "Le nom du tournoi doit faire entre 1 et 40 caractères.");
       res.status(201);
       return { groupe: versGroupeApi(creerGroupe(ctx, nom, joueur.id), joueur.id) };
     })
@@ -319,7 +319,7 @@ export function creerApp(ctx: Contexte): express.Express {
     route((req, res) => {
       const joueur = exigerJoueur(res);
       const groupe = groupeDuMembre(ctx, idDepuis(req.params.id), joueur.id);
-      if (groupe.adminId !== joueur.id) throw new ErreurHttp(403, "Seul l'admin du groupe peut changer le lien d'invitation.");
+      if (groupe.adminId !== joueur.id) throw new ErreurHttp(403, "Seul l'admin du tournoi peut changer le lien d'invitation.");
       return { codeInvitation: regenererCodeInvitation(ctx, groupe.id) };
     })
   );
@@ -356,7 +356,7 @@ export function creerApp(ctx: Contexte): express.Express {
       const groupe = groupeDuMembre(ctx, idDepuis(req.params.id), joueur.id);
       const date = resoudreDate(ctx, req.params.date);
       // Pas de spoil : les résultats des autres restent masqués tant qu'on n'a pas trouvé le mot
-      if (!motVisible(ctx, joueur.id, date)) throw new ErreurHttp(403, "Trouvez le mot pour voir les résultats du groupe.");
+      if (!motVisible(ctx, joueur.id, date)) throw new ErreurHttp(403, "Trouvez le mot pour voir les résultats du tournoi.");
       return withPoints(ctx, groupe.id, [resultatsDuJour(ctx, groupe.id, date, await ctx.motsDuJour.getMot(date))])[0];
     })
   );

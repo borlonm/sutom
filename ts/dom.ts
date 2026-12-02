@@ -52,6 +52,21 @@ export function lienDefinition(mot: string): HTMLAnchorElement {
   );
 }
 
+// Points with up to 2 decimals, French style (0,75)
+export function formaterPoints(points: number | null | undefined): string {
+  return points === null || points === undefined ? "—" : points.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+}
+
+// Handicap with its sign (+0,05 / −0,1 / 0)
+export function formaterHandicap(handicap: number): string {
+  if (handicap === 0) return "0";
+  return (handicap > 0 ? "+" : "−") + Math.abs(handicap).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+}
+
+export function rangTexte(rang: number | null | undefined): string {
+  return rang === null || rang === undefined ? "—" : rang === 1 ? "1er" : `${rang}e`;
+}
+
 export function pastilleJoueur(joueur: { pseudo: string; couleur: string }): HTMLSpanElement {
   return el("span", { class: "pastille-joueur" }, el("span", { class: "pastille-couleur", style: `background-color: ${joueur.couleur}` }), joueur.pseudo);
 }

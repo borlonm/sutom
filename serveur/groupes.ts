@@ -69,7 +69,7 @@ export function estMembre(ctx: Contexte, groupeId: number, joueurId: number): bo
 // Le groupe, à condition d'en être membre (sinon on fait comme s'il n'existait pas)
 export function groupeDuMembre(ctx: Contexte, groupeId: number, joueurId: number): Groupe {
   const groupe = lireGroupe(ctx, groupeId);
-  if (!groupe || !estMembre(ctx, groupeId, joueurId)) throw new ErreurHttp(404, "Groupe introuvable.");
+  if (!groupe || !estMembre(ctx, groupeId, joueurId)) throw new ErreurHttp(404, "Tournoi introuvable.");
   return groupe;
 }
 

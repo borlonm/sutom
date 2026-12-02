@@ -45,11 +45,47 @@ export interface GroupeApi {
 
 export type StatutJoueurApi = "trouve" | "en-cours" | "non-trouve" | "pas-joue";
 
+export interface SaisonApi {
+  id: number;
+  nom: string;
+  debut: string;
+  fin: string;
+  dureeMois: number;
+  modeHandicap: "fixe" | "flottant";
+  commencee: boolean;
+  terminee: boolean;
+  enCours: boolean;
+}
+
+export interface LigneClassementApi extends Joueur {
+  rank: number;
+  points: number;
+  days: number;
+  played: number;
+  found: number;
+  wins: number;
+  miss: number;
+  averagePerDay: number | null;
+  averagePerPlayedDay: number | null;
+  averageTime: number | null;
+  medianTime: number | null;
+  bestTime: number | null;
+  handicap: number;
+  seasonsWon?: number;
+}
+
+export interface ClassementApi {
+  saisons: Array<SaisonApi>;
+  periode: { type: "saison" | "courante" | "tout"; saison: SaisonApi | null };
+  lignes: Array<LigneClassementApi>;
+}
+
 export interface ResultatsDuJourApi {
   date: string;
   numero: number;
   mot: string;
-  joueurs: Array<Joueur & { statut: StatutJoueurApi; temps: number | null; nbEssais: number }>;
+  saison?: { id: number; nom: string } | null;
+  joueurs: Array<Joueur & { statut: StatutJoueurApi; temps: number | null; nbEssais: number; rang?: number | null; points?: number | null; handicap?: number }>;
   gagnants: Array<number>;
   stats: {
     tempsMin: number | null;
@@ -71,6 +107,7 @@ export interface ProfilApi extends Joueur {
     nbEssaisMoyen: number | null;
   };
   victoires: Array<{ groupeId: number; nom: string; nb: number }>;
+  tournois?: Array<{ groupeId: number; nom: string; saison: { id: number; nom: string } | null; rang: number | null; nbJoueurs: number; points: number | null; miss: number | null; handicap: number }>;
   historique: Array<{ date: string; numero: number; mot?: string; trouve: boolean; temps: number | null; nbEssais: number }>;
 }
 
