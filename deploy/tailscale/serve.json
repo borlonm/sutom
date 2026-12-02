@@ -5,7 +5,7 @@
   "Web": {
     "${TS_CERT_DOMAIN}:443": {
       "Handlers": {
-        "/": { "Proxy": "http://sutom:4200" }
+        "/": { "Proxy": "http://site:4200" }
       }
     }
   },

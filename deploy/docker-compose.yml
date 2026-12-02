@@ -30,6 +30,11 @@ services:
     mem_limit: 512m
     cpus: 2
     pids_limit: 200
+    # Name the proxy uses: inside the tailscale container "sutom" is its own hostname, not this container
+    networks:
+      default:
+        aliases:
+          - site
 
   # Tailscale node dedicated to the site (tag:sutom): serves https://sutom.<tailnet>.ts.net
   # through Funnel and can only reach the sutom container.
