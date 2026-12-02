@@ -72,7 +72,8 @@ jobs:
           node ci/smoke-test.mjs http://localhost:4200 --after-restart
       - name: Container logs
         if: always()
-        run: docker logs sutom-ci
+        # The container does not exist when an earlier step (lint, build) failed
+        run: docker logs sutom-ci || echo "No container, an earlier step failed."
 
   image:
     needs: [tests, smoke]

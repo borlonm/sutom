@@ -114,7 +114,7 @@ step "Site files in $TARGET"
 install -d -m 755 "$TARGET" "$TARGET/tailscale"
 install -m 644 "$SOURCE/docker-compose.yml" "$TARGET/docker-compose.yml"
 install -m 644 "$SOURCE/tailscale/serve.json" "$TARGET/tailscale/serve.json"
-install -m 755 "$SOURCE/backup.sh" "$SOURCE/update.sh" "$SOURCE/restore.sh" "$TARGET/"
+install -m 755 "$SOURCE/backup.sh" "$SOURCE/update.sh" "$SOURCE/restore.sh" "$SOURCE/check.sh" "$TARGET/"
 [ -f "$TARGET/.env" ] || install -m 600 "$SOURCE/env.example" "$TARGET/.env"
 install -d -m 750 -o 1000 -g 1000 "$TARGET/backups"   # written by the container (user node, uid 1000)
 install -d -m 700 "$TARGET/rclone"
