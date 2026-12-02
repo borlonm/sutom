@@ -7,6 +7,7 @@ import { describe, it } from "node:test";
 import { dateLocale, decalerDate, estDateValide, numeroGrille } from "../dates";
 import { analyserMot, nettoyerMot, StatutLettre, verifierProposition } from "../mots";
 import { ouvrirBdd } from "../bdd";
+import { creerSession, DUREE_SESSION_MS, joueurDepuisSession, purgerSessionsExpirees } from "../comptes";
 import { DUREE_ECHEC_MS, MotIndisponible, MotsDuJour, SourceOfficielle } from "../motsDuJour";
 import { backupDatabase } from "../backup";
 
@@ -154,6 +155,19 @@ describe("mot du jour", () => {
     const resultats = await Promise.all([mots.getMot("2026-10-05"), mots.getMot("2026-10-05"), mots.getMot("2026-10-05")]);
     assert.deepEqual(resultats, ["CHATEAUX", "CHATEAUX", "CHATEAUX"]);
     assert.equal(appels, 1);
+    bdd.close();
+  });
+});
+
+describe("sessions", () => {
+  it("purges expired sessions only", () => {
+    const bdd = ouvrirBdd(":memory:");
+    bdd.prepare("INSERT INTO joueurs (id, pseudo, hash_mot_de_passe, couleur, cree_le) VALUES (1, 'Maxbo', 'x', '#000000', 0)").run();
+    const expiree = creerSession(bdd, 1, 0);
+    const valide = creerSession(bdd, 1, DUREE_SESSION_MS);
+    assert.equal(purgerSessionsExpirees(bdd, DUREE_SESSION_MS + 1), 1);
+    assert.equal(joueurDepuisSession(bdd, expiree, DUREE_SESSION_MS + 1), undefined);
+    assert.equal(joueurDepuisSession(bdd, valide, DUREE_SESSION_MS + 1)?.pseudo, "Maxbo");
     bdd.close();
   });
 });

@@ -50,6 +50,11 @@ export function creerSession(bdd: Bdd, joueurId: number, maintenant: number): st
   return jeton;
 }
 
+// Expired sessions are otherwise only deleted when their cookie comes back: run at startup and once a day
+export function purgerSessionsExpirees(bdd: Bdd, maintenant: number): number {
+  return bdd.prepare("DELETE FROM sessions WHERE expire_le < ?").run(maintenant).changes;
+}
+
 export function supprimerSession(bdd: Bdd, jeton: string): void {
   bdd.prepare("DELETE FROM sessions WHERE jeton = ?").run(jeton);
 }

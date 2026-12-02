@@ -1,5 +1,6 @@
 import http from "http";
 import { creerApp } from "./app";
+import { purgerSessionsExpirees } from "./comptes";
 import { ouvrirBdd } from "./bdd";
 import { FUSEAU_PAR_DEFAUT } from "./dates";
 import { chargerDictionnaire } from "./mots";
@@ -33,6 +34,13 @@ const app = creerApp({
   inscriptionSurInvitation: true,
   enteteIpClient: process.env.SUTOM_CLIENT_IP_HEADER || undefined,
 });
+
+const purger = () => {
+  const nb = purgerSessionsExpirees(bdd, horloge());
+  if (nb > 0) console.log(`${nb} session(s) expirée(s) supprimée(s)`);
+};
+purger();
+setInterval(purger, 24 * 3600 * 1000).unref();
 
 const serveur = http.createServer(app).listen(port, () => {
   console.log(`Jeu démarré : http://localhost:${port} (mot du jour : source ${source.nom}, base ${cheminBdd})`);
