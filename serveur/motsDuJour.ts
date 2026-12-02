@@ -70,7 +70,7 @@ export class MotsDuJour {
     return mot;
   }
 
-  // Timer (startup, then every few minutes): stores yesterday's, today's and tomorrow's word if missing.
+  // Timer (startup, then every hour): stores yesterday's, today's and tomorrow's word if missing.
   // The official site publishes tomorrow's word the day before, so it is usually stored before midnight.
   public async synchroniser(aujourdhui: string): Promise<BilanRecuperation> {
     const bilan: BilanRecuperation = { recuperes: [], dejaPresents: [], echecs: [] };

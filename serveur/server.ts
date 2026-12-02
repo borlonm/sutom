@@ -54,7 +54,7 @@ const synchroniserMots = async () => {
   for (const echec of bilan.echecs) if (echec.date <= aujourdhui) console.warn(`Mot du ${echec.date} indisponible : ${echec.raison}`);
 };
 synchroniserMots().catch((erreur) => console.error(erreur));
-setInterval(() => synchroniserMots().catch((erreur) => console.error(erreur)), 10 * 60 * 1000).unref();
+setInterval(() => synchroniserMots().catch((erreur) => console.error(erreur)), 60 * 60 * 1000).unref(); // hourly: tomorrow's word is always in time
 
 const serveur = http.createServer(app).listen(port, () => {
   console.log(`Jeu démarré : http://localhost:${port} (mot du jour : source ${source.nom}, base ${cheminBdd})`);
