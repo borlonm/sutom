@@ -26,6 +26,17 @@ describe("API", () => {
       assert.equal(reponse.statut, 415);
     });
 
+    it("sends security headers on pages and API responses", async () => {
+      for (const chemin of ["/", "/api/sante"]) {
+        const reponse = await fetch(env.url + chemin);
+        assert.match(reponse.headers.get("content-security-policy") ?? "", /script-src 'self';.*frame-ancestors 'none'/);
+        assert.equal(reponse.headers.get("x-content-type-options"), "nosniff");
+        assert.equal(reponse.headers.get("x-frame-options"), "DENY");
+      }
+      const page = await (await fetch(env.url + "/")).text();
+      assert.doesNotMatch(page, /<script(?![^>]*\bsrc=)[^>]*>/); // no inline script, which the policy would block
+    });
+
     it("répond en JSON sur une route inconnue", async () => {
       const reponse = await env.client().get("/api/inexistant");
       assert.equal(reponse.statut, 404);

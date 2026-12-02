@@ -34,6 +34,17 @@ import { clientIp, FAILED_LOGIN_WINDOW_MS, MINUTE_MS, RateLimiter, SIGN_UP_WINDO
 
 type Route = (req: Request, res: Response) => Promise<unknown> | unknown;
 
+export const POLITIQUE_CONTENU = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
 // Express 4 ne rattrape pas les promesses rejetées : on centralise la gestion d'erreur ici
 function route(traitement: Route) {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -65,6 +76,16 @@ function idDepuis(parametre: string): number {
 export function creerApp(ctx: Contexte): express.Express {
   const app = express();
   app.disable("x-powered-by");
+
+  // Security headers: everything is loaded from the site itself, and no other site may embed it.
+  // Inline styles stay allowed (style attributes in index.html and the game); inline scripts do not.
+  app.use((req, res, next) => {
+    res.setHeader("Content-Security-Policy", POLITIQUE_CONTENU);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "same-origin");
+    next();
+  });
 
   // Le mot du jour reste côté serveur : on ne sert jamais de fichier de mots
   app.use("/mots", (req, res) => res.status(404).end());
