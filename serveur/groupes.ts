@@ -1,8 +1,10 @@
 import crypto from "crypto";
 import { Joueur } from "./comptes";
 import { aujourdhui, Contexte, ErreurHttp, estJouable } from "./contexte";
-import { numeroGrille } from "./dates";
+import { decalerDate, numeroGrille } from "./dates";
 import { motVisible } from "./parties";
+import { listSeasons, seasonOn } from "./seasons";
+import { standings } from "./standings";
 
 export interface Groupe {
   id: number;
@@ -194,6 +196,8 @@ export interface Profil extends Joueur {
     nbEssaisMoyen: number | null;
   };
   victoires: Array<{ groupeId: number; nom: string; nb: number }>;
+  // Current season of each common tournament (#18): rank, points, MISS, handicap
+  tournois: Array<{ groupeId: number; nom: string; saison: { id: number; nom: string } | null; rang: number | null; nbJoueurs: number; points: number | null; miss: number | null; handicap: number }>;
   historique: Array<{ date: string; numero: number; mot?: string; trouve: boolean; temps: number | null; nbEssais: number }>;
 }
 
@@ -230,8 +234,27 @@ export function profilJoueur(ctx: Contexte, cibleId: number, demandeurId: number
     return { groupeId: groupe.id, nom: groupe.nom, nb };
   });
 
+  const tournois = groupesCommuns.map((groupe) => {
+    const seasons = listSeasons(ctx, groupe.id);
+    const season = seasonOn(seasons, aujourdhui(ctx));
+    if (!season) return { groupeId: groupe.id, nom: groupe.nom, saison: null, rang: null, nbJoueurs: membresDuGroupe(ctx, groupe.id).length, points: null, miss: null, handicap: 0 };
+    const rows = standings(ctx, groupe.id, demandeurId, season.start, decalerDate(season.end, -1));
+    const row = rows.find((candidate) => candidate.id === cibleId);
+    return {
+      groupeId: groupe.id,
+      nom: groupe.nom,
+      saison: { id: season.id, nom: season.name },
+      rang: row?.rank ?? null,
+      nbJoueurs: rows.length,
+      points: row?.points ?? null,
+      miss: row?.miss ?? null,
+      handicap: row?.handicap ?? 0,
+    };
+  });
+
   return {
     ...joueur,
+    tournois,
     stats: {
       nbParties: visibles.length,
       nbTrouvees: trouvees.length,

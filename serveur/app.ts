@@ -31,6 +31,7 @@ import {
 import { MotIndisponible } from "./motsDuJour";
 import { commencerPartie, etatPartie, motVisible, proposerMot } from "./parties";
 import { clientIp, FAILED_LOGIN_WINDOW_MS, MINUTE_MS, RateLimiter, SIGN_UP_WINDOW_MS } from "./rateLimit";
+import { addTournamentRoutes, withPoints } from "./tournamentRoutes";
 
 type Route = (req: Request, res: Response) => Promise<unknown> | unknown;
 
@@ -356,7 +357,7 @@ export function creerApp(ctx: Contexte): express.Express {
       const date = resoudreDate(ctx, req.params.date);
       // Pas de spoil : les résultats des autres restent masqués tant qu'on n'a pas trouvé le mot
       if (!motVisible(ctx, joueur.id, date)) throw new ErreurHttp(403, "Trouvez le mot pour voir les résultats du groupe.");
-      return resultatsDuJour(ctx, groupe.id, date, await ctx.motsDuJour.getMot(date));
+      return withPoints(ctx, groupe.id, [resultatsDuJour(ctx, groupe.id, date, await ctx.motsDuJour.getMot(date))])[0];
     })
   );
 
@@ -367,9 +368,11 @@ export function creerApp(ctx: Contexte): express.Express {
       const groupe = groupeDuMembre(ctx, idDepuis(req.params.id), joueur.id);
       const tri = req.query.tri === "difficulte" ? "difficulte" : "date";
       const limite = Math.min(Math.max(Number(req.query.limite) || 30, 1), 500);
-      return { historique: historiqueDuGroupe(ctx, groupe.id, joueur.id, tri, limite) };
+      return { historique: withPoints(ctx, groupe.id, historiqueDuGroupe(ctx, groupe.id, joueur.id, tri, limite)) };
     })
   );
+
+  addTournamentRoutes(api, ctx, { route, exigerJoueur, idDepuis });
 
   // --- Profils ---
 
