@@ -7,7 +7,7 @@ set -euo pipefail
 cd /opt/sutom
 
 DIR=/opt/sutom/backups
-RCLONE="docker run --rm -v /opt/sutom/rclone:/config/rclone -v $DIR:/backups:ro rclone/rclone:1.69.1"
+RCLONE=(docker run --rm -v /opt/sutom/rclone:/config/rclone -v "$DIR:/backups:ro" rclone/rclone:1.69.1)
 REMOTE=onedrive:sutom
 
 reason=${1:-nightly}
@@ -20,10 +20,10 @@ gzip -9 "$DIR/$name"
 find "$DIR" -name 'sutom-*.db.gz' -mtime +14 -delete
 
 if [ "$reason" = nightly ]; then
-  $RCLONE copyto "/backups/$name.gz" "$REMOTE/daily/$name.gz"
-  $RCLONE copyto "/backups/$name.gz" "$REMOTE/monthly/sutom-$(date +%Y-%m).db.gz"
-  $RCLONE delete --min-age 31d "$REMOTE/daily"
-  $RCLONE delete --min-age 366d "$REMOTE/monthly"
+  "${RCLONE[@]}" copyto "/backups/$name.gz" "$REMOTE/daily/$name.gz"
+  "${RCLONE[@]}" copyto "/backups/$name.gz" "$REMOTE/monthly/sutom-$(date +%Y-%m).db.gz"
+  "${RCLONE[@]}" delete --min-age 31d "$REMOTE/daily"
+  "${RCLONE[@]}" delete --min-age 366d "$REMOTE/monthly"
 fi
 
 echo "Backup OK: $DIR/$name.gz"

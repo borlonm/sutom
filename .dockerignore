@@ -5,6 +5,7 @@ npm-debug.log
 .claude
 docs
 deploy
+ci
 dist
 public/js
 data/*

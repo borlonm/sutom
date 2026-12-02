@@ -29,8 +29,53 @@ jobs:
       - run: node utils/nettoyage.js
       - run: npm test
 
-  image:
+  # Builds the image, runs it exactly like on the Pi and plays through it: the image is only published if it really works
+  smoke:
     needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint the deployment scripts
+        run: shellcheck --severity=warning deploy/*.sh ci/*.sh
+      - name: Validate the compose file
+        run: TS_AUTHKEY=ci docker compose -f deploy/docker-compose.yml config --quiet
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: sutom:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start it like on the Pi (read-only, no capabilities, limits, /data volume)
+        run: |
+          docker run -d --name sutom-ci -p 4200:4200 \
+            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            --memory 512m --cpus 2 --pids-limit 200 \
+            -v sutom-ci-data:/data \
+            -e SUTOM_SOURCE_MOT=locale -e SUTOM_FUSEAU=Europe/Brussels \
+            sutom:ci
+      - name: Wait for the healthcheck
+        run: bash ci/wait-healthy.sh sutom-ci
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Smoke test
+        run: node ci/smoke-test.mjs http://localhost:4200
+      - name: Backup works inside the image
+        run: docker exec sutom-ci node dist/serveur/backup.js /data/sutom.db /tmp/backup.db
+      - name: Data survives a restart
+        run: |
+          docker restart sutom-ci
+          bash ci/wait-healthy.sh sutom-ci
+          node ci/smoke-test.mjs http://localhost:4200 --after-restart
+      - name: Container logs
+        if: always()
+        run: docker logs sutom-ci
+
+  image:
+    needs: [tests, smoke]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
