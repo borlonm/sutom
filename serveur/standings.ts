@@ -109,8 +109,7 @@ export interface StandingRow extends Joueur {
   found: number;
   wins: number;
   miss: number;
-  averagePerDay: number | null;
-  averagePerPlayedDay: number | null;
+  averagePerDay: number | null; // points / days of the season so far (a MISS or a day not played counts 0), #4
   averageTime: number | null;
   medianTime: number | null;
   bestTime: number | null;
@@ -144,7 +143,6 @@ export function standings(ctx: Contexte, groupId: number, requesterId: number, f
       wins: dayPoints.filter((points) => points.rank === 1).length,
       miss: mine.filter((day) => day.closed && !(day.points.get(member.id) as DayPoints).found).length,
       averagePerDay: mine.length > 0 ? round2(total / mine.length) : null,
-      averagePerPlayedDay: played > 0 ? round2(total / played) : null,
       averageTime: times.length > 0 ? times.reduce((sum, time) => sum + time, 0) / times.length : null,
       medianTime: median(times),
       bestTime: times.length > 0 ? Math.min(...times) : null,

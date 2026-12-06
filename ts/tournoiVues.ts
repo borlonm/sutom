@@ -16,7 +16,6 @@ interface Colonne {
 const COLONNES: Array<Colonne> = [
   { titre: "Pts", aide: "Total de points", valeur: (l) => l.points, texte: (l) => formaterPoints(l.points), plusGrandMieux: true },
   { titre: "Moy./jour", aide: "Points par jour du tournoi (un MISS compte 0)", valeur: (l) => l.averagePerDay, texte: (l) => formaterPoints(l.averagePerDay), plusGrandMieux: true },
-  { titre: "Moy./joué", aide: "Points par jour joué", valeur: (l) => l.averagePerPlayedDay, texte: (l) => formaterPoints(l.averagePerPlayedDay), plusGrandMieux: true },
   { titre: "👑", aide: "Victoires du jour", valeur: (l) => l.wins, texte: (l) => String(l.wins), plusGrandMieux: true },
   { titre: "MISS", aide: "Jours sans trouver le mot", valeur: (l) => l.miss, texte: (l) => String(l.miss), plusGrandMieux: false },
   { titre: "Temps moy.", aide: "Temps moyen", valeur: (l) => l.averageTime, texte: (l) => formaterTemps(l.averageTime), plusGrandMieux: false },
