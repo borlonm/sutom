@@ -134,6 +134,9 @@ describe("tournament API: seasons, handicaps, rankings", () => {
         ["Ami", 0, 0],
       ]
     );
+    // #4: one average per round, over the days of the season (a MISS or a day not played counts 0)
+    assert.equal(classement.lignes[0].averagePerDay, 1);
+    assert.ok(!("averagePerPlayedDay" in classement.lignes[0]));
   });
 
   it("recalculates the whole season when the admin changes a fixed handicap", async () => {

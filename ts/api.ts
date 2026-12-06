@@ -66,7 +66,6 @@ export interface LigneClassementApi extends Joueur {
   wins: number;
   miss: number;
   averagePerDay: number | null;
-  averagePerPlayedDay: number | null;
   averageTime: number | null;
   medianTime: number | null;
   bestTime: number | null;
