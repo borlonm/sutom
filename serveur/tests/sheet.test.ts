@@ -1,45 +1,16 @@
 // The friends' "Sutom tournament" Google Sheet as test data (issue #21): the app must rank its 929 days the way the Sheet did.
 // Fixtures: serveur/tests/fixtures/sheet/<season>.tsv, one row per grid, times as typed in the Sheet.
 import assert from "assert/strict";
-import fs from "fs";
-import path from "path";
 import { describe, it } from "node:test";
 import { dailyPoints } from "../scoring";
-
-const DIR = path.resolve("serveur/tests/fixtures/sheet");
-
-interface SheetDay {
-  num: number;
-  cells: Array<string>; // one per player: a time, "MISS" or "-" (not played)
-  winner: string | null;
-}
-
-interface SheetSeason {
-  players: Array<string>;
-  days: Array<SheetDay>;
-}
-
-// "0:01:05", "00:01:05" or "18:31:40" → ms; anything else → null
-function sheetTime(cell: string): number | null {
-  const match = /^(\d+):(\d\d):(\d\d)$/.exec(cell);
-  return match ? (Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3])) * 1000 : null;
-}
-
-function readSeason(file: string): SheetSeason {
-  const lines = fs
-    .readFileSync(path.join(DIR, file), "utf8")
-    .split(/\r?\n/)
-    .filter((line) => line !== "" && !line.startsWith("#"));
-  const header = lines[0].split("\t");
-  const players = header.slice(1, -1);
-  const days = lines.slice(1).map((line) => {
-    const cells = line.split("\t");
-    assert.equal(cells.length, header.length, `${file}, grid ${cells[0]}: ${cells.length} columns`);
-    const winner = cells[cells.length - 1];
-    return { num: Number(cells[0]), cells: cells.slice(1, -1), winner: winner === "-" ? null : winner };
-  });
-  return { players, days };
-}
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { ouvrirBdd } from "../bdd";
+import { Contexte } from "../contexte";
+import { seedSheetDatabase } from "../seedSheet";
+import { readSheet, SheetDay, SheetSeason, sheetTime } from "../sheetFixtures";
+import { standings } from "../standings";
 
 // The app's points of a Sheet day: everyone in the Sheet is a member that day, no handicap
 function appDay(season: SheetSeason, day: SheetDay) {
@@ -59,8 +30,7 @@ function tally(season: SheetSeason, count: (day: SheetDay, index: number) => boo
   return Object.fromEntries(season.players.map((player, index) => [player, season.days.filter((day) => count(day, index)).length]));
 }
 
-const files = fs.readdirSync(DIR).filter((file) => file.endsWith(".tsv"));
-const seasons = new Map(files.map((file) => [file.replace(".tsv", ""), readSeason(file)]));
+const seasons = new Map(readSheet().map((season) => [season.name, season]));
 
 describe("Google Sheet history (#21)", () => {
   it("has well-formed fixtures: consecutive grids, every cell a time, MISS or -", () => {
@@ -116,5 +86,26 @@ describe("Google Sheet history (#21)", () => {
       season.players.map((_, index) => points.get(index)?.base),
       [1, 0.75, 0, 0.5, 0.5]
     );
+  });
+});
+
+describe("Google Sheet seed for local development (#21)", () => {
+  it("builds a database whose ranking matches the Sheet, and never overwrites a file", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sutom-seed-"));
+    const target = path.join(dir, "sheet.db");
+    const result = await seedSheetDatabase(target, path.join(dir, "no-archive.db"));
+    assert.deepEqual([result.players, result.seasons, result.words], [6, 8, 0]);
+    assert.ok(fs.readFileSync(result.accountsFile, "utf8").includes("- Dourti"));
+    await assert.rejects(seedSheetDatabase(target, ""), /already exists/);
+
+    const bdd = ouvrirBdd(target);
+    const ctx = { bdd, horloge: () => Date.UTC(2026, 11, 4, 12), fuseau: "Europe/Brussels" } as unknown as Contexte;
+    const maxbo = (bdd.prepare("SELECT id FROM joueurs WHERE pseudo = 'Maxbo'").get() as { id: number }).id;
+    const rows = standings(ctx, 1, maxbo, "2026-09-01", "2026-12-03");
+    const by = (field: "wins" | "miss") => Object.fromEntries(rows.filter((row) => row.pseudo !== "Fefe").map((row) => [row.pseudo, row[field]]));
+    assert.deepEqual(by("wins"), { Maxbo: 26, Laplancha: 14, Furt: 13, Corbo: 17, Dourti: 27 }); // the Sheet's "# TOP 1"
+    assert.deepEqual(by("miss"), { Maxbo: 1, Laplancha: 7, Furt: 5, Corbo: 18, Dourti: 0 }); // MISS/FAIL + not played
+    bdd.close();
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 });
