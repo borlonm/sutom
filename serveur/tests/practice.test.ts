@@ -107,3 +107,35 @@ describe("statistics about the official words", () => {
     assert.equal((await joueur.get("/api/mots/recherche?mot=chateaux")).corps.resultats.length, 0);
   });
 });
+
+describe("practice words and timer (#62)", () => {
+  let env: Environnement;
+  let joueur: Client;
+
+  before(async () => {
+    // RACONTERA is a conjugated form: in the dictionary, never in the practice list
+    env = await demarrer({ motsEntrainement: ["RANGEMENT", "PASDANSLEDICO"] });
+    joueur = env.client();
+    await joueur.inscrire("Joueur");
+  });
+
+  after(async () => {
+    await env.fermer();
+  });
+
+  it("draws a random word from the practice list only, and gives the server's time when it is found", async () => {
+    const partie = (await joueur.post("/api/entrainements", { source: "hasard" })).corps;
+    assert.deepEqual([partie.longueur, partie.premiereLettre], [9, "R"]);
+    env.maintenant += 42_000;
+    const essai = (await joueur.post(`/api/entrainements/${partie.id}/essais`, { mot: "RANGEMENT" })).corps;
+    assert.equal(essai.trouve, true);
+    assert.equal(essai.dureeMs, 42_000);
+  });
+
+  it("gives no time while the word is not found", async () => {
+    const partie = (await joueur.post("/api/entrainements", { source: "hasard" })).corps;
+    const essai = (await joueur.post(`/api/entrainements/${partie.id}/essais`, { mot: "RACONTERA" })).corps;
+    assert.equal(essai.trouve, false);
+    assert.equal(essai.dureeMs, undefined);
+  });
+});

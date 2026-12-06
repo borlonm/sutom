@@ -110,7 +110,7 @@ export default class Accueil {
     this._zone.appendChild(
       this.carte(
         "Entraînement",
-        el("p", {}, "Autant de mots que vous voulez, sans chrono. Ne compte ni dans les classements ni dans vos statistiques."),
+        el("p", {}, "Autant de mots que vous voulez, chrono compris. Ne compte ni dans les classements ni dans vos statistiques."),
         completion
           ? el(
               "div",
