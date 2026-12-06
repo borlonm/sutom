@@ -8,7 +8,7 @@ cd /opt/sutom
 
 DIR=/opt/sutom/backups
 RCLONE=(docker run --rm -v /opt/sutom/rclone:/config/rclone -v "$DIR:/backups:ro" rclone/rclone:1.69.1)
-REMOTE=onedrive:sutom
+REMOTE=onedrive:SutomBackups
 
 reason=${1:-nightly}
 name="sutom-$(date +%Y-%m-%d_%H%M)-$reason.db"
