@@ -8,6 +8,8 @@ export default class ThemeManager {
 
   public changerCouleur(theme: Theme): void {
     const root = document.documentElement;
+    // The screens around the game (#64) have their own light and dark palettes, chosen with this class
+    root.classList.toggle("theme-clair", theme === Theme.Clair || theme === Theme.ClairAccessible);
     switch (theme) {
       case Theme.Clair:
       case Theme.ClairAccessible:

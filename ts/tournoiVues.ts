@@ -40,7 +40,8 @@ function couleur(valeur: number | null, valeurs: Array<number>, plusGrandMieux: 
   if (max === min) return undefined;
   const position = (valeur - min) / (max - min);
   const qualite = plusGrandMieux ? position : 1 - position;
-  return `hsl(${Math.round(120 * qualite)}, 55%, 30%)`;
+  // A tint rather than a dark fill (#64): readable on the light and the dark palettes
+  return `hsla(${Math.round(120 * qualite)}, 70%, 45%, 0.28)`;
 }
 
 export function tableauClassement(classement: ClassementApi, onJoueur: (id: number) => void, triInitial = 0): HTMLElement {
