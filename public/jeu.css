@@ -1270,3 +1270,544 @@ body.vue-accueil #input-area {
   font-size: 1.6rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* =====================================================================
+   Look refresh, mix G (#64): the screens around the game.
+   The game page (grid, keyboard, header) keeps its own look.
+   Dark palette by default, light palette with the "Clair" themes.
+   ===================================================================== */
+:root {
+  --g-fond: #1c1815;
+  --g-carte: #26211d;
+  --g-bordure: #3d352f;
+  --g-texte: #f5efe8;
+  --g-texte-doux: #bfb3a8;
+  --g-accent: #c63f24;
+  --g-accent-texte: #ffffff;
+  --g-lien: #ff9f88;
+  --g-or: #f4b942;
+  --g-sable: #5a4a3e;
+  --g-sombre: #110e0c;
+  --g-piste: #3d352f;
+  --g-police: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  --g-chiffres: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Avenir Next Condensed", sans-serif-condensed, var(--g-police);
+}
+
+:root.theme-clair {
+  --g-fond: #f6f1ea;
+  --g-carte: #ffffff;
+  --g-bordure: #e2d8cc;
+  --g-texte: #1f1a17;
+  --g-texte-doux: #62574e;
+  --g-lien: #a8331b;
+  --g-sable: #e8d3c1;
+  --g-sombre: #1f1a17;
+  --g-piste: #efe4d8;
+}
+
+.chiffre {
+  font-family: var(--g-chiffres);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Home page --- */
+body.vue-accueil {
+  background-color: var(--g-fond);
+}
+
+body.vue-accueil #contenu {
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+  max-width: 1160px;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+body.vue-accueil #accueil {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  font-family: var(--g-police);
+  font-size: 16px;
+  color: var(--g-texte);
+}
+
+@media (min-width: 900px) {
+  body.vue-accueil #accueil {
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    grid-template-areas:
+      "hero hero"
+      "tournois tuiles"
+      "tournois entrainement"
+      "tournois vide";
+    gap: 20px 24px;
+  }
+  .accueil-hero {
+    grid-area: hero;
+  }
+  .accueil-tuiles {
+    grid-area: tuiles;
+  }
+  .accueil-tournois {
+    grid-area: tournois;
+  }
+  .carte-entrainement {
+    grid-area: entrainement;
+  }
+}
+
+#accueil h2,
+#accueil h3,
+#accueil p {
+  margin: 0;
+}
+
+.accueil-hero {
+  background-color: var(--g-accent);
+  color: var(--g-accent-texte);
+  border-radius: 18px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.accueil-hero h2 {
+  font-size: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.accueil-hero .pastille-couleur {
+  border-color: var(--g-accent-texte);
+}
+
+.accueil-surtitre {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.accueil-hero-aide {
+  font-size: 14px;
+}
+
+#accueil .accueil-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+#accueil .bouton,
+.espace-joueur-panel .bouton {
+  font-family: var(--g-police);
+  font-size: 15px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+}
+
+#accueil .bouton.bouton-hero {
+  background-color: #fbf8f4;
+  border-color: #fbf8f4;
+  color: #a8331b;
+  font-size: 16px;
+  font-weight: 700;
+  min-height: 48px;
+}
+
+#accueil .bouton.bouton-hero-secondaire {
+  background-color: transparent;
+  border-color: rgba(255, 255, 255, 0.75);
+  color: #ffffff;
+}
+
+#accueil .bouton.bouton-principal,
+.espace-joueur-panel .bouton:not(.bouton-secondaire):not(.bouton-danger) {
+  background-color: var(--g-accent);
+  border-color: var(--g-accent);
+  color: var(--g-accent-texte);
+}
+
+#accueil .bouton.bouton-secondaire,
+.espace-joueur-panel .bouton.bouton-secondaire {
+  background-color: transparent;
+  border-color: var(--g-bordure);
+  color: var(--g-texte);
+}
+
+.bouton-lien {
+  font: inherit;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: var(--g-lien);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.accueil-tuiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-self: start;
+}
+
+.tuile {
+  background-color: var(--g-carte);
+  border: 1px solid var(--g-bordure);
+  border-radius: 12px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.tuile-valeur {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.tuile-libelle {
+  font-size: 12px;
+  color: var(--g-texte-doux);
+}
+
+.accueil-tournois {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.accueil-section-titre {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.accueil-section-titre h2 {
+  font-size: 18px;
+}
+
+#accueil .carte-accueil {
+  background-color: var(--g-carte);
+  border: 1px solid var(--g-bordure);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#accueil .carte-accueil h2 {
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#accueil .carte-accueil h3 {
+  font-size: 15px;
+  color: var(--g-texte-doux);
+}
+
+#accueil .carte-tournoi {
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
+}
+
+.carte-tournoi-entete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 14px 16px 0;
+}
+
+.carte-tournoi-place {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.carte-tournoi-corps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 16px 16px;
+}
+
+.carte-tournoi-saison {
+  font-size: 14px;
+  color: var(--g-texte-doux);
+}
+
+#accueil .badge {
+  font-size: 12px;
+  border-color: var(--g-bordure);
+  color: var(--g-texte-doux);
+}
+
+.podium {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  max-width: 420px;
+}
+
+.podium-marche {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.podium-marche .pastille-joueur {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.podium-barre {
+  width: 100%;
+  border-radius: 8px 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.podium-barre .chiffre {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.podium-rang {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.podium-1 .podium-barre {
+  height: 76px;
+  background-color: var(--g-accent);
+  color: var(--g-accent-texte);
+}
+
+.podium-2 .podium-barre {
+  height: 58px;
+  background-color: var(--g-or);
+  color: #1f1a17;
+}
+
+.podium-3 .podium-barre {
+  height: 42px;
+  background-color: var(--g-sable);
+  color: var(--g-texte);
+}
+
+.bandeau-apero {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background-color: var(--g-sombre);
+  color: #f5efe8;
+  font-size: 14px;
+}
+
+.icone-apero {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--g-or);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+#accueil .fin-de-saison {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background-color: rgba(244, 185, 66, 0.12);
+  border: 1px solid rgba(244, 185, 66, 0.5);
+}
+
+#accueil .fin-de-saison .bandeau-apero {
+  border-radius: 8px;
+}
+
+.accueil-jour {
+  font-size: 14px;
+}
+
+#accueil .completion-barre {
+  background-color: var(--g-piste);
+}
+
+#accueil .completion-remplissage {
+  background-color: var(--g-accent);
+}
+
+#accueil .formulaire-aide {
+  color: var(--g-texte-doux);
+  font-size: 13px;
+}
+
+/* --- Account, tournament and practice panels --- */
+.espace-joueur-panel #panel-fenetre {
+  background-color: var(--g-fond);
+  color: var(--g-texte);
+  border-color: var(--g-bordure);
+  font-family: var(--g-police);
+}
+
+.espace-joueur-panel .carte-groupe,
+.espace-joueur-panel .carte-saison {
+  background-color: var(--g-carte);
+  border-color: var(--g-bordure);
+}
+
+.classement-tableau {
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.classement-tableau td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--g-bordure);
+}
+
+.classement-tableau td.classement-rang {
+  font-family: var(--g-chiffres);
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--g-texte-doux);
+}
+
+.classement-tableau td.classement-valeur {
+  font-family: var(--g-chiffres);
+  font-size: 17px;
+}
+
+.choix-tournoi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+/* Profile header: the player's initial in their colour */
+.profil-entete {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profil-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--g-police);
+  font-size: 26px;
+  font-weight: 700;
+  flex: none;
+}
+
+.profil-nom {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.profil-nom span {
+  font-size: 14px;
+  font-weight: normal;
+  color: var(--g-texte-doux);
+}
+
+.espace-joueur-panel .stats-numerique-case {
+  background-color: var(--g-carte);
+  border: 1px solid var(--g-bordure);
+  border-radius: 12px;
+}
+
+.espace-joueur-panel .stats-numerique-case-valeur {
+  font-family: var(--g-chiffres);
+  font-weight: 700;
+}
+
+@media (max-width: 500px) {
+  .accueil-hero h2 {
+    font-size: 21px;
+  }
+  .tuile-valeur {
+    font-size: 22px;
+  }
+}
+
+.profil-tournois {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.profil-tournois li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-top: 1px solid var(--g-bordure);
+  text-align: start;
+}
+
+.profil-tournoi-ligne {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.profil-tournoi-ligne .chiffre {
+  font-size: 20px;
+}
+
+.profil-tournoi-detail {
+  font-size: 13px;
+  color: var(--g-texte-doux);
+}
+
+.espace-joueur-panel .stats-numerique-case-libelle {
+  font-size: 13px;
+  color: var(--g-texte-doux);
+}

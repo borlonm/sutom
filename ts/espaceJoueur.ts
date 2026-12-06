@@ -11,6 +11,19 @@ import { CourbeApi, graphiqueCumul, libellePeriode, tableauClassement, vueSaison
 const COULEURS_JOUEUR = ["#e91e63", "#00bcd4", "#4caf50", "#ff9800", "#9c27b0", "#3f51b5", "#795548", "#607d8b"];
 
 // Compte, groupes, historique et profils : tout ce qui demande d'être connecté
+// Profile header (#64): the player's initial on their colour, dark or light text depending on the colour
+function enteteProfil(profil: { pseudo: string; couleur: string; tournois?: Array<unknown> }): HTMLElement {
+  const [r, v, b] = [1, 3, 5].map((debut) => parseInt(profil.couleur.slice(debut, debut + 2), 16) / 255);
+  const clair = 0.2126 * r + 0.7152 * v + 0.0722 * b > 0.45;
+  const nbTournois = (profil.tournois ?? []).length;
+  return el(
+    "div",
+    { class: "profil-entete" },
+    el("span", { class: "profil-avatar", "aria-hidden": "true", style: `background-color: ${profil.couleur}; color: ${clair ? "#1f1a17" : "#ffffff"}` }, profil.pseudo.charAt(0).toUpperCase()),
+    el("span", { class: "profil-nom" }, profil.pseudo, el("span", {}, nbTournois > 1 ? `Dans ${nbTournois} tournois` : nbTournois === 1 ? "Dans 1 tournoi" : "Dans aucun tournoi"))
+  );
+}
+
 export default class EspaceJoueur {
   private readonly _panelManager: PanelManager;
 
@@ -293,6 +306,25 @@ export default class EspaceJoueur {
         );
         choix.addEventListener("change", () => this.afficherClassement(groupe, choix.value));
 
+        // Several tournaments (#64): switch to another one's ranking from here
+        const choixTournoi = el("div", { class: "choix-tournoi" });
+        Api.requete<{ groupes: Array<GroupeApi> }>("GET", "/groupes").then(
+          ({ groupes }) => {
+            if (groupes.length < 2) return;
+            const liste = el(
+              "select",
+              { id: "classement-tournoi" },
+              ...groupes.map((autre) => el("option", { value: String(autre.id), selected: autre.id === groupe.id ? "" : undefined }, autre.nom))
+            );
+            liste.addEventListener("change", () => {
+              const autre = groupes.find((candidat) => String(candidat.id) === liste.value);
+              if (autre) this.afficherClassement({ id: autre.id, nom: autre.nom, estAdmin: autre.estAdmin }, "courante");
+            });
+            choixTournoi.append(el("label", { for: "classement-tournoi" }, "Tournoi"), liste);
+          },
+          () => undefined
+        );
+
         const zoneCourbe = el("div", { class: "zone-courbe" });
         const titre =
           classement.periode.type === "tout"
@@ -308,6 +340,7 @@ export default class EspaceJoueur {
             { class: "espace-joueur" },
             this.retour("← Mes tournois", () => this.afficherGroupes()),
             el("h3", {}, "Classement"),
+            choixTournoi,
             choix,
             el("p", { class: "formulaire-aide" }, titre),
             classement.periode.type === "courante" && !classement.periode.saison
@@ -616,7 +649,7 @@ export default class EspaceJoueur {
             "div",
             { class: "espace-joueur" },
             this.retour(estMoi ? "← Mon compte" : "← Mes tournois", () => (estMoi ? this.afficherCompte() : this.afficherGroupes())),
-            el("h3", {}, pastilleJoueur(profil)),
+            enteteProfil(profil),
             estMoi ? this.formulaireProfil(profil) : null,
             el(
               "div",
@@ -631,15 +664,24 @@ export default class EspaceJoueur {
             (profil.tournois ?? []).length > 0
               ? el(
                   "ul",
-                  { class: "liste-victoires" },
+                  { class: "profil-tournois" },
                   ...(profil.tournois ?? []).map((tournoi) =>
                     el(
                       "li",
                       {},
-                      el("strong", {}, tournoi.nom),
-                      tournoi.saison
-                        ? ` · ${tournoi.saison.nom} : ${rangTexte(tournoi.rang)} sur ${tournoi.nbJoueurs} · ${formaterPoints(tournoi.points)} pt · ${tournoi.miss ?? 0} MISS · handicap ${formaterHandicap(tournoi.handicap)}`
-                        : " · pas de saison en cours"
+                      el(
+                        "span",
+                        { class: "profil-tournoi-ligne" },
+                        el("strong", {}, tournoi.nom),
+                        tournoi.saison ? el("span", { class: "chiffre" }, `${rangTexte(tournoi.rang)} / ${tournoi.nbJoueurs}`) : null
+                      ),
+                      el(
+                        "span",
+                        { class: "profil-tournoi-detail" },
+                        tournoi.saison
+                          ? `${tournoi.saison.nom} · ${formaterPoints(tournoi.points)} pt · ${tournoi.miss ?? 0} MISS · handicap ${formaterHandicap(tournoi.handicap)}`
+                          : "Pas de saison en cours"
+                      )
                     )
                   )
                 )
