@@ -22,6 +22,7 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/public ./public
 COPY --from=build /app/ts ./ts
 COPY --from=build /app/data/motsNettoyes.txt ./data/motsNettoyes.txt
+COPY --from=build /app/data/motsEntrainement.txt ./data/motsEntrainement.txt
 
 # The SQLite database lives in /data (a volume), apart from the word lists shipped in /app/data.
 # The non-root user "node" (uid 1000) is the only one that can write there.

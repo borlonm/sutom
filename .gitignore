@@ -1,6 +1,7 @@
 config/
 data/*
 !data/mots.txt
+!data/motsEntrainement.txt
 public/js/
 public/mots/**
 !public/mots/index.html

@@ -7,6 +7,8 @@ export interface Contexte {
   bdd: Bdd;
   motsDuJour: MotsDuJour;
   dictionnaire: Set<string>;
+  // Words practice draws from (#62): words SUTOM could pick. Missing → the dictionary's 6 to 10-letter words
+  motsEntrainement?: Set<string>;
   horloge: () => number;
   fuseau: string;
   cookieSecurise: boolean;

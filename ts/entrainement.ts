@@ -1,9 +1,9 @@
 import Api, { ResultatLettreApi } from "./api";
-import { bouton, el, lienDefinition } from "./dom";
+import { bouton, el, formaterTemps, lienDefinition } from "./dom";
 import PanelManager from "./panelManager";
 
-// Practice (#1): a random word, or a past official grid not found yet (counts toward the completion, #34).
-// Never counted in rankings or stats; giving up is allowed.
+// Practice (#1): a random word SUTOM could pick (#62), or a past official grid not found yet (counts toward the completion, #34).
+// Timed like a real grid (#62), but never counted in rankings or stats; giving up is allowed.
 
 type Source = "hasard" | "archive";
 
@@ -67,13 +67,24 @@ export default class Entrainement {
     const fin = el("div", { class: "entrainement-fin" });
     let nbEssais = 0;
 
-    const terminer = (mot: string, trouve: boolean) => {
+    // Live timer from the moment the word is shown; the time given at the end is the server's
+    const debut = Date.now();
+    let chronoAffiche = false;
+    const chrono = el("p", { class: "entrainement-chrono", "aria-live": "off" }, formaterTemps(0));
+    const minuteur = window.setInterval(() => {
+      if (chronoAffiche && !chrono.isConnected) window.clearInterval(minuteur); // panel closed or replaced
+      else chrono.textContent = formaterTemps(Date.now() - debut);
+    }, 500);
+
+    const terminer = (mot: string, trouve: boolean, dureeMs?: number) => {
+      window.clearInterval(minuteur);
+      if (dureeMs !== undefined) chrono.textContent = formaterTemps(dureeMs);
       formulaire.remove();
       fin.appendChild(
         el(
           "p",
           {},
-          trouve ? `Trouvé en ${nbEssais} essai${nbEssais > 1 ? "s" : ""} : ` : "Le mot était ",
+          trouve ? `Trouvé en ${formaterTemps(dureeMs)} et ${nbEssais} essai${nbEssais > 1 ? "s" : ""} : ` : "Le mot était ",
           el("strong", {}, mot),
           " (",
           lienDefinition(mot),
@@ -108,7 +119,7 @@ export default class Entrainement {
     formulaire.addEventListener("submit", (event) => {
       event.preventDefault();
       erreur.textContent = "";
-      Api.requete<{ resultats: Array<ResultatLettreApi>; trouve: boolean; mot?: string }>("POST", `/entrainements/${partie.id}/essais`, { mot: champ.value }).then(
+      Api.requete<{ resultats: Array<ResultatLettreApi>; trouve: boolean; mot?: string; dureeMs?: number }>("POST", `/entrainements/${partie.id}/essais`, { mot: champ.value }).then(
         (reponse) => {
           nbEssais++;
           grille.insertBefore(this.ligne(reponse.resultats), indice);
@@ -120,7 +131,7 @@ export default class Entrainement {
             cellule.className = "resultat bien-place";
           });
           champ.value = "";
-          if (reponse.trouve) terminer(reponse.mot as string, true);
+          if (reponse.trouve) terminer(reponse.mot as string, true, reponse.dureeMs);
           else champ.focus();
         },
         (raison) => (erreur.textContent = Api.messageErreur(raison))
@@ -135,12 +146,14 @@ export default class Entrainement {
       el(
         "div",
         { class: "espace-joueur entrainement" },
-        el("p", { class: "formulaire-aide" }, partie.source === "archive" ? `Ancienne grille n°${partie.numero} du SUTOM officiel.` : "Un mot au hasard parmi les mots acceptés."),
+        el("p", { class: "formulaire-aide" }, partie.source === "archive" ? `Ancienne grille n°${partie.numero} du SUTOM officiel.` : "Un mot que SUTOM pourrait tirer."),
+        chrono,
         el("div", { class: "grille mini-grille" }, grille),
         formulaire,
         fin
       )
     );
+    chronoAffiche = true;
     champ.focus();
   }
 }

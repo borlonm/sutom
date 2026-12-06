@@ -10,3 +10,4 @@ dist
 public/js
 data/*
 !data/mots.txt
+!data/motsEntrainement.txt

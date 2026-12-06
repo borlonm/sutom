@@ -1262,3 +1262,11 @@ body.vue-accueil #input-area {
   margin: 0;
   padding-left: 1.2em;
 }
+
+/* Practice timer (#62) */
+.entrainement-chrono {
+  align-self: center;
+  margin: 0;
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}

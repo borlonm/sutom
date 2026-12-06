@@ -5,7 +5,7 @@ import { decalerDate, numeroGrille, PREMIERE_GRILLE } from "./dates";
 import { analyserMot, nettoyerMot, verifierProposition } from "./mots";
 
 // Practice (#1) and completion (#34). Practice games never count in rankings or stats.
-// - "hasard": a random word from the list of words that can be proposed
+// - "hasard": a random word SUTOM could pick (#62: data/motsEntrainement.txt, built from Lexique), timed like a real grid
 // - "archive": a random past official grid the player has not found yet; finding it counts toward the completion
 // Today's and yesterday's grids are never offered (they can still be played for real).
 
@@ -22,6 +22,7 @@ interface Entrainement {
   joueur_id: number;
   mot: string;
   date_grille: string | null;
+  debut: number;
   fin: number | null;
   abandon: number;
   nb_essais: number;
@@ -65,7 +66,9 @@ export function completion(ctx: Contexte, joueurId: number) {
 }
 
 export function addPracticeRoutes(api: Router, ctx: Contexte, { route, exigerJoueur, idDepuis }: Helpers): void {
-  const proposables = [...ctx.dictionnaire].filter((mot) => mot.length >= 6 && mot.length <= 10);
+  const longueurOk = (mot: string) => mot.length >= 6 && mot.length <= 10;
+  const liste = [...(ctx.motsEntrainement ?? [])].filter((mot) => longueurOk(mot) && ctx.dictionnaire.has(mot));
+  const proposables = liste.length > 0 ? liste : [...ctx.dictionnaire].filter(longueurOk);
 
   const lire = (joueurId: number, id: number): Entrainement => {
     const entrainement = ctx.bdd.prepare("SELECT * FROM entrainements WHERE id = ? AND joueur_id = ?").get(id, joueurId) as Entrainement | undefined;
@@ -115,10 +118,10 @@ export function addPracticeRoutes(api: Router, ctx: Contexte, { route, exigerJou
       if (erreur) throw new ErreurHttp(400, erreur);
 
       const trouve = mot === entrainement.mot;
-      ctx.bdd
-        .prepare("UPDATE entrainements SET nb_essais = nb_essais + 1, fin = ? WHERE id = ?")
-        .run(trouve ? ctx.horloge() : null, entrainement.id);
-      return { resultats: analyserMot(entrainement.mot, mot), trouve, mot: trouve ? entrainement.mot : undefined };
+      const fin = trouve ? ctx.horloge() : null;
+      ctx.bdd.prepare("UPDATE entrainements SET nb_essais = nb_essais + 1, fin = ? WHERE id = ?").run(fin, entrainement.id);
+      // The server's time is the one shown at the end (#62), like a real grid
+      return { resultats: analyserMot(entrainement.mot, mot), trouve, mot: trouve ? entrainement.mot : undefined, dureeMs: fin !== null ? fin - entrainement.debut : undefined };
     })
   );
 

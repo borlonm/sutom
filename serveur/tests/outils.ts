@@ -92,6 +92,7 @@ export interface Options {
   limites?: Partial<Limits>;
   inscriptionSurInvitation?: boolean;
   enteteIpClient?: string;
+  motsEntrainement?: Array<string>;
 }
 
 export async function demarrer(options: Options = {}): Promise<Environnement> {
@@ -124,6 +125,7 @@ export async function demarrer(options: Options = {}): Promise<Environnement> {
     limites: { ...SANS_LIMITES, ...options.limites },
     inscriptionSurInvitation: options.inscriptionSurInvitation ?? false,
     enteteIpClient: options.enteteIpClient,
+    motsEntrainement: options.motsEntrainement ? new Set(options.motsEntrainement) : undefined,
   });
 
   const serveur = app.listen(0);
