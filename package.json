@@ -21,7 +21,8 @@
     "test": "npm run build && node --test \"dist/serveur/tests/*.test.js\"",
     "start": "npm run build && node dist/serveur/server.js",
     "start:dev": "npm run build && node dist/serveur/server.js & tsc-watch",
-    "start:prod": "node dist/serveur/server.js"
+    "start:prod": "node dist/serveur/server.js",
+    "seed:sheet": "npm run build && node dist/serveur/seedSheet.js"
   },
   "keywords": [
     "wordle",
