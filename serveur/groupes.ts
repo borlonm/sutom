@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { Joueur } from "./comptes";
 import { aujourdhui, Contexte, ErreurHttp, estJouable } from "./contexte";
-import { decalerDate, numeroGrille } from "./dates";
+import { decalerDate, numeroGrille, PREMIERE_GRILLE } from "./dates";
 import { motVisible } from "./parties";
 import { listSeasons, seasonOn } from "./seasons";
 import { seasonWinners, standings } from "./standings";
@@ -184,6 +184,42 @@ export function historiqueDuGroupe(ctx: Contexte, groupeId: number, demandeurId:
     );
   }
   return historique.slice(0, limite);
+}
+
+export interface JoursDuGroupe {
+  mois: string;
+  aujourdhui: string;
+  premiere: string;
+  // Days of the month with at least one member who found the word; gagnants: the colours of the day's winners
+  jours: Array<{ date: string; gagnants: Array<string> }>;
+}
+
+// Calendar of a tournament's results (#70). No spoiler: a day still playable names no winner until the player found the word
+export function joursDuGroupe(ctx: Contexte, groupeId: number, demandeurId: number, mois: string | undefined): JoursDuGroupe {
+  const jour = aujourdhui(ctx);
+  if (mois !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(mois)) throw new ErreurHttp(400, "Mois invalide.");
+  const moisChoisi = mois ?? jour.slice(0, 7);
+  const lignes = ctx.bdd
+    .prepare(
+      `SELECT p.date, j.couleur, p.fin - p.debut AS temps
+       FROM parties p JOIN membres m ON m.joueur_id = p.joueur_id JOIN joueurs j ON j.id = p.joueur_id
+       WHERE m.groupe_id = ? AND p.date >= ? AND p.date <= ? AND p.date <= ? AND p.fin IS NOT NULL
+       ORDER BY p.date, temps, m.rejoint_le, j.id`
+    )
+    .all(groupeId, `${moisChoisi}-01`, `${moisChoisi}-31`, jour) as Array<{ date: string; couleur: string; temps: number }>;
+
+  const jours: JoursDuGroupe["jours"] = [];
+  let tempsMin = 0;
+  for (const ligne of lignes) {
+    let courant = jours[jours.length - 1];
+    if (!courant || courant.date !== ligne.date) {
+      courant = { date: ligne.date, gagnants: [] };
+      jours.push(courant);
+      tempsMin = ligne.temps;
+    }
+    if (ligne.temps === tempsMin && motVisible(ctx, demandeurId, ligne.date)) courant.gagnants.push(ligne.couleur);
+  }
+  return { mois: moisChoisi, aujourdhui: jour, premiere: PREMIERE_GRILLE, jours };
 }
 
 export interface Profil extends Joueur {

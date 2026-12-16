@@ -4,6 +4,7 @@ import { bouton, el, formaterDate, formaterHandicap, formaterPoints, formaterTem
 import NotificationMessage from "./notificationMessage";
 import PanelManager from "./panelManager";
 import ResultatsDisplayer from "./resultatsDisplayer";
+import ResultatsJours from "./resultatsJours";
 import Session from "./session";
 import { CourbeApi, graphiqueCumul, libellePeriode, tableauClassement, vueSaisons } from "./tournoiVues";
 
@@ -244,7 +245,7 @@ export default class EspaceJoueur {
         "div",
         { class: "formulaire-actions" },
         bouton("Classement", () => this.afficherClassement(groupe, "courante")),
-        bouton("Résultats du jour", () => this.afficherResultatsDuJour(groupe)),
+        bouton("Résultats", () => this.afficherResultatsDuJour(groupe)),
         bouton(groupe.estAdmin ? "Saisons et handicaps" : "Saisons", () => this.afficherSaisons(groupe), "bouton bouton-secondaire"),
         bouton(groupe.estAdmin ? "Gérer les membres" : "Membres", () => this.afficherMembres(groupe), "bouton bouton-secondaire"),
         bouton("Historique", () => this.afficherHistorique(groupe, "date")),
@@ -269,23 +270,15 @@ export default class EspaceJoueur {
     return `${window.location.origin}${window.location.pathname}?rejoindre=${encodeURIComponent(code)}`;
   }
 
-  public afficherResultatsDuJour(groupe: { id: number; nom: string }): void {
-    this.chargement(groupe.nom);
-    Api.requete<ResultatsDuJourApi>("GET", `/groupes/${groupe.id}/resultats/aujourdhui`).then(
-      (resultats) =>
-        this.afficherPanneau(
-          groupe.nom,
-          el(
-            "div",
-            { class: "espace-joueur" },
-            this.retour("← Mes tournois", () => this.afficherGroupes()),
-            el("h3", {}, "Résultats du jour"),
-            ResultatsDisplayer.genererEntete(resultats),
-            ResultatsDisplayer.genererTableau(resultats, (id) => this.afficherProfil(id))
-          )
-        ),
-      (raison) => this.erreur(groupe.nom, raison, () => this.afficherGroupes())
+  // Results day by day (#70), today's by default
+  public afficherResultatsDuJour(groupe: { id: number; nom: string }, date?: string): void {
+    const vue = new ResultatsJours(
+      groupe,
+      date,
+      (id) => this.afficherProfil(id),
+      (autre, jour) => this.afficherResultatsDuJour(autre, jour)
     );
+    this.afficherPanneau(groupe.nom, el("div", { class: "espace-joueur" }, this.retour("← Mes tournois", () => this.afficherGroupes()), vue.element));
   }
 
   // --- Classement et saisons (#15, #11, #13) ---
