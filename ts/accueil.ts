@@ -5,7 +5,7 @@ import ResultatsDisplayer from "./resultatsDisplayer";
 
 // Home page and player dashboard: today's grid, practice, tournaments (rank, podium, the day's comparison) and stats.
 // The game itself is unchanged: "Résoudre la grille du jour" hides this page and shows the grid.
-// Look (#64): one column on a phone; on a computer, today's grid across the top, tournaments on the left, the rest on the right.
+// Look: the game's own (same column, colours and font), so going from one to the other is seamless.
 
 export interface ActionsAccueil {
   jouer: () => void;
@@ -82,27 +82,37 @@ export default class Accueil {
     document.body.classList.remove("vue-accueil");
   }
 
-  private carte(classe: string, titre: string | Node | null, ...contenu: Array<Node | null>): HTMLElement {
-    return el("div", { class: `carte-accueil ${classe}` }, titre === null ? null : el("h2", {}, titre), ...contenu);
+  private section(titre: string | Node, aCote: Node | null, ...contenu: Array<Node | null>): HTMLElement {
+    return el("section", { class: "accueil-section" }, el("div", { class: "accueil-section-titre" }, el("h2", {}, titre), aCote), ...contenu);
+  }
+
+  // Today's grid as the blue block the game itself opens on
+  private blocGrille(grille: { numero: number; date: string }, ...contenu: Array<Node | null>): HTMLElement {
+    return el(
+      "div",
+      { class: "accueil-grille" },
+      el("h2", {}, `Grille n°${grille.numero}`),
+      el("p", { class: "accueil-grille-date" }, dateLongue(grille.date)),
+      ...contenu
+    );
   }
 
   // --- Visitor ---
 
   private dessinerVisiteur(accueil: AccueilApi): void {
+    this._zone.appendChild(el("p", { class: "accueil-bonjour" }, "Le mot du jour, entre amis"));
+    this._zone.appendChild(
+      this.blocGrille(
+        accueil.aujourdhui,
+        bouton("Jouer", () => this._actions.jouer(), "bouton bouton-commencer"),
+        bouton("Se connecter", () => this._espaceJoueur.afficherConnexion(undefined, "connexion"), "bouton-lien")
+      )
+    );
     this._zone.appendChild(
       el(
-        "div",
-        { class: "accueil-hero" },
-        el("span", { class: "accueil-surtitre" }, `Grille n°${accueil.aujourdhui.numero} · ${dateLongue(accueil.aujourdhui.date)}`),
-        el("h2", {}, "Le mot du jour, entre amis"),
-        el("p", {}, "Le même mot que le SUTOM officiel, avec un chrono vérifié par le serveur et un classement entre amis, saison après saison."),
-        el(
-          "div",
-          { class: "accueil-actions" },
-          bouton(`Jouer la grille n°${accueil.aujourdhui.numero}`, () => this._actions.jouer(), "bouton bouton-hero"),
-          bouton("Se connecter", () => this._espaceJoueur.afficherConnexion(undefined, "connexion"), "bouton bouton-hero-secondaire")
-        ),
-        el("p", { class: "accueil-hero-aide" }, "Sans compte, vous pouvez jouer mais rien n'est enregistré. Pour rejoindre un tournoi, ouvrez le lien d'invitation envoyé par un ami.")
+        "p",
+        { class: "accueil-doux" },
+        "Le même mot que le SUTOM officiel, avec un chrono vérifié par le serveur et un classement entre amis. Sans compte, vous pouvez jouer mais rien n'est enregistré. Pour rejoindre un tournoi, ouvrez le lien d'invitation envoyé par un ami."
       )
     );
   }
@@ -111,48 +121,38 @@ export default class Accueil {
 
   private dessinerConnecte(accueil: AccueilApi): void {
     const joueur = accueil.joueur as Joueur;
-    this._zone.appendChild(this.carteGrilleDuJour(joueur, accueil.aujourdhui as GrilleAccueilApi, accueil.veille));
+    this.grilleDuJour(joueur, accueil.aujourdhui as GrilleAccueilApi, accueil.veille);
     if (accueil.stats) this._zone.appendChild(this.tuilesStats(accueil.stats));
 
     const tournois = accueil.tournois ?? [];
-    const zoneTournois = el(
-      "div",
-      { class: "accueil-tournois" },
-      el(
-        "div",
-        { class: "accueil-section-titre" },
-        el("h2", {}, tournois.length > 1 ? "Mes tournois" : "Mon tournoi"),
-        tournois.length > 0 ? bouton("Créer un tournoi", () => this._espaceJoueur.afficherGroupes(), "bouton-lien") : null
-      )
-    );
+    for (const tournoi of tournois) this._zone.appendChild(this.sectionTournoi(tournoi));
     if (tournois.length === 0) {
-      zoneTournois.appendChild(
-        this.carte(
-          "carte-tournoi",
+      this._zone.appendChild(
+        this.section(
           "Votre tournoi entre amis",
+          null,
           el("p", {}, "Créez un tournoi, puis envoyez son lien d'invitation à vos amis : classement du jour, saisons, handicaps."),
-          el("div", { class: "accueil-actions" }, bouton("Créer un tournoi", () => this._espaceJoueur.afficherGroupes(), "bouton bouton-principal"))
+          el("div", { class: "accueil-actions" }, bouton("Créer un tournoi", () => this._espaceJoueur.afficherGroupes()))
         )
       );
     }
-    for (const tournoi of tournois) zoneTournois.appendChild(this.carteTournoi(tournoi));
-    this._zone.appendChild(zoneTournois);
 
-    this._zone.appendChild(this.carteEntrainement(accueil.completion));
+    this._zone.appendChild(this.sectionEntrainement(accueil.completion));
+    if (tournois.length > 0) this._zone.appendChild(bouton("Créer un autre tournoi", () => this._espaceJoueur.afficherGroupes(), "bouton-lien accueil-lien-fin"));
   }
 
-  private carteGrilleDuJour(joueur: Joueur, aujourdhui: GrilleAccueilApi, veille?: GrilleAccueilApi): HTMLElement {
+  private grilleDuJour(joueur: Joueur, aujourdhui: GrilleAccueilApi, veille?: GrilleAccueilApi): void {
     let ligne: string;
-    let action: HTMLElement;
+    let libelle: string;
     if (aujourdhui.statut === "trouve") {
       ligne = `Trouvé en ${formaterTemps(aujourdhui.temps)}, en ${aujourdhui.nbEssais} essai${aujourdhui.nbEssais > 1 ? "s" : ""}.`;
-      action = bouton("Revoir ma grille", () => this._actions.jouer(), "bouton bouton-hero");
+      libelle = "Revoir ma grille";
     } else if (aujourdhui.statut === "en-cours") {
       ligne = "Le chrono tourne depuis que vous avez commencé.";
-      action = bouton("Reprendre la grille", () => this._actions.jouer(), "bouton bouton-hero");
+      libelle = "Reprendre";
     } else {
       ligne = "Le chrono démarre quand vous cliquez sur Commencer.";
-      action = bouton("Résoudre la grille du jour", () => this._actions.jouer(), "bouton bouton-hero");
+      libelle = "Jouer";
     }
     const profil = pastilleJoueur(joueur);
     profil.classList.add("pastille-cliquable");
@@ -163,19 +163,13 @@ export default class Accueil {
       if (event.key === "Enter") this._espaceJoueur.afficherProfil(joueur.id);
     });
     const veilleAFinir = veille && veille.statut !== "trouve";
-    return el(
-      "div",
-      { class: "accueil-hero" },
-      el("span", { class: "accueil-surtitre" }, `Grille n°${aujourdhui.numero} · ${dateLongue(aujourdhui.date)}`),
-      el("h2", {}, "Bonjour ", profil),
-      el("p", {}, ligne),
-      el(
-        "div",
-        { class: "accueil-actions" },
-        action,
-        veilleAFinir
-          ? bouton(`Finir la grille d'hier (n°${(veille as GrilleAccueilApi).numero})`, () => this._actions.jouerVeille(), "bouton bouton-hero-secondaire")
-          : null
+    this._zone.appendChild(el("p", { class: "accueil-bonjour" }, "Bonjour ", profil));
+    this._zone.appendChild(
+      this.blocGrille(
+        aujourdhui,
+        el("p", {}, ligne),
+        bouton(libelle, () => this._actions.jouer(), "bouton bouton-commencer"),
+        veilleAFinir ? bouton(`Finir la grille d'hier (n°${(veille as GrilleAccueilApi).numero})`, () => this._actions.jouerVeille(), "bouton-lien") : null
       )
     );
   }
@@ -197,14 +191,14 @@ export default class Accueil {
     );
   }
 
-  private carteTournoi(tournoi: Tournoi): HTMLElement {
+  private sectionTournoi(tournoi: Tournoi): HTMLElement {
     const groupe = { id: tournoi.id, nom: tournoi.nom, estAdmin: tournoi.estAdmin };
-    const titre = el("span", { class: "carte-tournoi-nom" }, tournoi.nom, tournoi.estAdmin ? el("span", { class: "badge" }, "admin") : null);
+    const titre = el("span", {}, tournoi.nom, tournoi.estAdmin ? el("span", { class: "badge" }, "admin") : null);
     const place =
-      tournoi.saison && tournoi.rang !== null ? el("span", { class: "carte-tournoi-place" }, `${rangTexte(tournoi.rang)} sur ${tournoi.nbMembres} · ${formaterPoints(tournoi.points)} pt`) : null;
+      tournoi.saison && tournoi.rang !== null ? el("span", {}, `${rangTexte(tournoi.rang)} sur ${tournoi.nbMembres} · ${formaterPoints(tournoi.points)} pt`) : null;
 
     const saison = tournoi.saison
-      ? el("p", { class: "carte-tournoi-saison" }, tournoi.saison.nom, tournoi.handicap !== 0 ? ` · votre handicap ${formaterHandicap(tournoi.handicap)}` : "")
+      ? el("p", { class: "accueil-doux" }, tournoi.saison.nom, tournoi.handicap !== 0 ? ` · votre handicap ${formaterHandicap(tournoi.handicap)}` : "")
       : el("p", {}, tournoi.estAdmin ? "Pas de saison en cours : créez-en une pour lancer le classement." : "Pas de saison en cours.");
 
     const podium = tournoi.podium.length > 0 && tournoi.saison ? this.podium(tournoi.podium) : null;
@@ -230,38 +224,33 @@ export default class Accueil {
       : null;
     const apero = tournoi.apero ? el("p", { class: "bandeau-apero" }, iconeApero(), "En dernière place, ", pastilleJoueur(tournoi.apero), " paie l'apéro.") : null;
 
-    return el(
-      "div",
-      { class: "carte-accueil carte-tournoi" },
-      el("div", { class: "carte-tournoi-entete" }, el("h2", {}, titre), place),
-      el(
-        "div",
-        { class: "carte-tournoi-corps" },
-        finDeSaison,
-        saison,
-        podium,
-        jour,
-        el(
-          "div",
-          { class: "accueil-actions" },
-          bouton("Classement", () => this._espaceJoueur.afficherClassement(groupe, "courante"), "bouton bouton-principal"),
-          bouton(tournoi.estAdmin ? "Saisons et handicaps" : "Saisons", () => this._espaceJoueur.afficherSaisons(groupe), "bouton bouton-secondaire"),
-          bouton(tournoi.estAdmin ? "Membres et invitations" : "Membres", () => this._espaceJoueur.afficherGroupes(), "bouton bouton-secondaire")
-        )
-      ),
-      apero
-    );
-  }
-
-  private carteEntrainement(completion: AccueilApi["completion"]): HTMLElement {
-    return this.carte(
-      "carte-entrainement",
-      "Entraînement",
-      el("p", {}, "Des mots que SUTOM pourrait tirer, autant que vous voulez, chrono compris. Ne compte ni dans les classements ni dans vos statistiques."),
+    return this.section(
+      titre,
+      place,
+      finDeSaison,
+      saison,
+      podium,
+      jour,
+      apero,
       el(
         "div",
         { class: "accueil-actions" },
-        bouton("Un mot au hasard", () => this._actions.entrainement("hasard"), "bouton bouton-principal"),
+        bouton("Classement", () => this._espaceJoueur.afficherClassement(groupe, "courante")),
+        bouton(tournoi.estAdmin ? "Saisons et handicaps" : "Saisons", () => this._espaceJoueur.afficherSaisons(groupe), "bouton bouton-secondaire"),
+        bouton(tournoi.estAdmin ? "Membres et invitations" : "Membres", () => this._espaceJoueur.afficherGroupes(), "bouton bouton-secondaire")
+      )
+    );
+  }
+
+  private sectionEntrainement(completion: AccueilApi["completion"]): HTMLElement {
+    return this.section(
+      "Entraînement",
+      null,
+      el("p", {}, "Des mots que SUTOM pourrait tirer, chrono compris. Ne compte ni dans les classements ni dans vos statistiques."),
+      el(
+        "div",
+        { class: "accueil-actions" },
+        bouton("Un mot au hasard", () => this._actions.entrainement("hasard")),
         bouton("Une ancienne grille", () => this._actions.entrainement("archive"), "bouton bouton-secondaire"),
         bouton("Les mots du SUTOM", () => this._actions.statsMots(), "bouton bouton-secondaire")
       ),
@@ -270,7 +259,7 @@ export default class Accueil {
             "div",
             { class: "completion" },
             el("div", { class: "completion-barre" }, el("div", { class: "completion-remplissage", style: `width: ${completion.pourcentage}%` })),
-            el("p", { class: "formulaire-aide" }, `Anciennes grilles : ${completion.trouves} des ${completion.total} mots du SUTOM officiel trouvés (${completion.pourcentage.toLocaleString("fr-FR")} %).`)
+            el("p", { class: "accueil-doux" }, `Anciennes grilles : ${completion.trouves} des ${completion.total} mots du SUTOM officiel trouvés (${completion.pourcentage.toLocaleString("fr-FR")} %).`)
           )
         : null
     );
