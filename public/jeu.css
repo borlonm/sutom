@@ -1541,3 +1541,136 @@ body.vue-accueil #accueil {
   font-size: 13px;
   color: var(--g-texte-doux);
 }
+
+/* --- Results day by day (#70): day arrows, month calendar, one tab per tournament --- */
+.resultats-jours {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.resultats-jours .onglets {
+  flex-wrap: wrap;
+}
+
+.resultats-jours .onglets:empty {
+  display: none;
+}
+
+.jour-navigation,
+.calendrier-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.jour-navigation h3 {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+}
+
+.jour-navigation h3::first-letter,
+.calendrier-mois::first-letter {
+  text-transform: uppercase;
+}
+
+.bouton-fleche {
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  background: none;
+  border: 1px solid var(--g-bordure);
+  border-radius: 8px;
+  color: var(--couleur-police);
+  cursor: pointer;
+}
+
+.bouton-fleche:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.calendrier {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 380px;
+  align-self: center;
+}
+
+.calendrier-mois {
+  font-size: 16px;
+}
+
+.calendrier-entete .bouton-fleche {
+  border-color: transparent;
+}
+
+.calendrier-grille {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+}
+
+.calendrier-semaine {
+  font-size: 13px;
+  color: var(--g-texte-doux);
+}
+
+.calendrier-jour {
+  font: inherit;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  height: 44px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: none;
+  border: 1px solid transparent;
+  color: var(--couleur-police);
+  cursor: pointer;
+}
+
+.calendrier-jour:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.calendrier-jour:hover:not(:disabled),
+.calendrier-aujourdhui {
+  border-color: var(--couleur-bordure);
+}
+
+.calendrier-choisi {
+  background-color: var(--couleur-fond-grille);
+  color: #ffffff;
+}
+
+.calendrier-points {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+
+.calendrier-points span {
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--couleur-bordure);
+}
+
+.calendrier-choisi .calendrier-points span {
+  border-color: #ffffff;
+}

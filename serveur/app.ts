@@ -20,6 +20,7 @@ import {
   groupeDuMembre,
   groupesDuJoueur,
   historiqueDuGroupe,
+  joursDuGroupe,
   lireGroupeParCode,
   membresDuGroupe,
   profilJoueur,
@@ -361,6 +362,16 @@ export function creerApp(ctx: Contexte): express.Express {
       // Pas de spoil : les résultats des autres restent masqués tant qu'on n'a pas trouvé le mot
       if (!motVisible(ctx, joueur.id, date)) throw new ErreurHttp(403, "Trouvez le mot pour voir les résultats du tournoi.");
       return withPoints(ctx, groupe.id, [resultatsDuJour(ctx, groupe.id, date, await ctx.motsDuJour.getMot(date))])[0];
+    })
+  );
+
+  // Calendar of the results (#70): the days played in a month (the current one by default)
+  api.get(
+    "/groupes/:id/jours",
+    route((req, res) => {
+      const joueur = exigerJoueur(res);
+      const groupe = groupeDuMembre(ctx, idDepuis(req.params.id), joueur.id);
+      return joursDuGroupe(ctx, groupe.id, joueur.id, typeof req.query.mois === "string" ? req.query.mois : undefined);
     })
   );
 

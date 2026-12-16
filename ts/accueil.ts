@@ -241,6 +241,7 @@ export default class Accueil {
         "div",
         { class: "accueil-actions" },
         bouton("Classement", () => this._espaceJoueur.afficherClassement(groupe, "courante")),
+        bouton("Résultats", () => this._espaceJoueur.afficherResultatsDuJour(groupe), "bouton bouton-secondaire"),
         bouton(tournoi.estAdmin ? "Saisons et handicaps" : "Saisons", () => this._espaceJoueur.afficherSaisons(groupe), "bouton bouton-secondaire"),
         bouton(tournoi.estAdmin ? "Membres et invitations" : "Membres", () => this._espaceJoueur.afficherGroupes(), "bouton bouton-secondaire")
       )
