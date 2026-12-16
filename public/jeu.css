@@ -1065,33 +1065,6 @@ body.vue-accueil #input-area {
   box-shadow: 0 0 0 2px var(--couleur-fond);
 }
 
-/* --- Practice and completion (#1, #34) --- */
-.entrainement .mini-grille {
-  align-self: center;
-}
-
-.entrainement input[type="text"] {
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  font-family: "RobotoMono Regular", monospace;
-}
-
-.completion-barre {
-  height: 10px;
-  border-radius: 5px;
-  background-color: rgba(128, 128, 128, 0.3);
-  overflow: hidden;
-}
-
-.completion-remplissage {
-  height: 100%;
-  background-color: var(--couleur-fond-grille);
-}
-
-.completion p {
-  margin-top: 4px;
-}
-
 /* --- Chart, apéro banner, end of season (#16, #19, #20) --- */
 .graphique-cumul {
   width: 100%;
@@ -1110,7 +1083,7 @@ body.vue-accueil #input-area {
   opacity: 0.75;
 }
 
-/* Account, tournament and practice panels: a long tournament name must not cover the content */
+/* Account and tournament panels: a long tournament name must not cover the content */
 .espace-joueur-panel #panel-fenetre-titre {
   font-size: 26px;
   line-height: 1.15;
@@ -1172,14 +1145,6 @@ body.vue-accueil #input-area {
 .stats-mots ul {
   margin: 0;
   padding-left: 1.2em;
-}
-
-/* Practice timer (#62) */
-.entrainement-chrono {
-  align-self: center;
-  margin: 0;
-  font-size: 1.6rem;
-  font-variant-numeric: tabular-nums;
 }
 
 /* =====================================================================
@@ -1322,8 +1287,14 @@ body.vue-accueil #accueil {
   padding: 0 14px;
 }
 
-.accueil-lien-fin {
-  align-self: center;
+.accueil-liens-fin {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 24px;
+}
+
+.accueil-liens-fin .bouton-lien {
   min-height: 44px;
 }
 
@@ -1448,7 +1419,7 @@ body.vue-accueil #accueil {
   font-size: 15px;
 }
 
-/* --- Account, tournament and practice panels --- */
+/* --- Account and tournament panels --- */
 .espace-joueur-panel #panel-fenetre {
   background-color: var(--g-fond);
   color: var(--g-texte);

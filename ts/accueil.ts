@@ -3,14 +3,13 @@ import { bouton, el, formaterHandicap, formaterPoints, formaterTemps, pastilleJo
 import EspaceJoueur from "./espaceJoueur";
 import ResultatsDisplayer from "./resultatsDisplayer";
 
-// Home page and player dashboard: today's grid, practice, tournaments (rank, podium, the day's comparison) and stats.
+// Home page and player dashboard: today's grid, tournaments (rank, podium, the day's comparison) and stats.
 // The game itself is unchanged: "Résoudre la grille du jour" hides this page and shows the grid.
 // Look: the game's own (same column, colours and font), so going from one to the other is seamless.
 
 export interface ActionsAccueil {
   jouer: () => void;
   jouerVeille: () => void;
-  entrainement: (source: "hasard" | "archive") => void;
   statsMots: () => void;
 }
 
@@ -137,8 +136,14 @@ export default class Accueil {
       );
     }
 
-    this._zone.appendChild(this.sectionEntrainement(accueil.completion));
-    if (tournois.length > 0) this._zone.appendChild(bouton("Créer un autre tournoi", () => this._espaceJoueur.afficherGroupes(), "bouton-lien accueil-lien-fin"));
+    this._zone.appendChild(
+      el(
+        "div",
+        { class: "accueil-liens-fin" },
+        bouton("Les mots du SUTOM", () => this._actions.statsMots(), "bouton-lien"),
+        tournois.length > 0 ? bouton("Créer un autre tournoi", () => this._espaceJoueur.afficherGroupes(), "bouton-lien") : null
+      )
+    );
   }
 
   private grilleDuJour(joueur: Joueur, aujourdhui: GrilleAccueilApi, veille?: GrilleAccueilApi): void {
@@ -239,29 +244,6 @@ export default class Accueil {
         bouton(tournoi.estAdmin ? "Saisons et handicaps" : "Saisons", () => this._espaceJoueur.afficherSaisons(groupe), "bouton bouton-secondaire"),
         bouton(tournoi.estAdmin ? "Membres et invitations" : "Membres", () => this._espaceJoueur.afficherGroupes(), "bouton bouton-secondaire")
       )
-    );
-  }
-
-  private sectionEntrainement(completion: AccueilApi["completion"]): HTMLElement {
-    return this.section(
-      "Entraînement",
-      null,
-      el("p", {}, "Des mots que SUTOM pourrait tirer, chrono compris. Ne compte ni dans les classements ni dans vos statistiques."),
-      el(
-        "div",
-        { class: "accueil-actions" },
-        bouton("Un mot au hasard", () => this._actions.entrainement("hasard")),
-        bouton("Une ancienne grille", () => this._actions.entrainement("archive"), "bouton bouton-secondaire"),
-        bouton("Les mots du SUTOM", () => this._actions.statsMots(), "bouton bouton-secondaire")
-      ),
-      completion
-        ? el(
-            "div",
-            { class: "completion" },
-            el("div", { class: "completion-barre" }, el("div", { class: "completion-remplissage", style: `width: ${completion.pourcentage}%` })),
-            el("p", { class: "accueil-doux" }, `Anciennes grilles : ${completion.trouves} des ${completion.total} mots du SUTOM officiel trouvés (${completion.pourcentage.toLocaleString("fr-FR")} %).`)
-          )
-        : null
     );
   }
 

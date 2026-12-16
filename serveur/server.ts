@@ -30,7 +30,6 @@ const app = creerApp({
   bdd,
   motsDuJour,
   dictionnaire: new Set(dictionnaire),
-  motsEntrainement: fs.existsSync("data/motsEntrainement.txt") ? new Set(chargerDictionnaire("data/motsEntrainement.txt")) : undefined,
   horloge,
   fuseau,
   cookieSecurise: process.env.SUTOM_COOKIE_SECURISE === "1",
