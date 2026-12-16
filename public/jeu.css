@@ -966,17 +966,6 @@ h1 {
   display: none;
 }
 
-body.vue-accueil #accueil {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  flex: 1;
-  overflow-y: auto;
-  padding: 4px 2px 24px;
-  text-align: start;
-  font-size: 17px;
-}
-
 body.vue-accueil #grille,
 body.vue-accueil #input-area {
   display: none;
@@ -986,67 +975,9 @@ body.vue-accueil #input-area {
   cursor: pointer;
 }
 
-.accueil-bonjour {
-  margin: 4px 0 0;
-  font-size: 20px;
-}
-
 .accueil-chargement {
   text-align: center;
   opacity: 0.7;
-}
-
-.carte-accueil {
-  border: 1px solid rgba(128, 128, 128, 0.35);
-  background-color: rgba(128, 128, 128, 0.08);
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.carte-accueil h2 {
-  margin: 0;
-  font-size: 20px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.carte-accueil h3 {
-  margin: 4px 0 0;
-  font-size: 16px;
-  opacity: 0.85;
-}
-
-.carte-accueil p {
-  margin: 0;
-}
-
-.accueil-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.accueil-podium {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-}
-
-.accueil-jour .resultats-tableau {
-  font-size: 15px;
-}
-
-.carte-accueil .stats-numeriques-area {
-  justify-content: flex-start;
 }
 
 .bouton.bouton-principal {
@@ -1134,12 +1065,6 @@ body.vue-accueil #input-area {
   box-shadow: 0 0 0 2px var(--couleur-fond);
 }
 
-@media (max-width: 1024px) {
-  body.vue-accueil #accueil {
-    font-size: 16px;
-  }
-}
-
 /* --- Practice and completion (#1, #34) --- */
 .entrainement .mini-grille {
   align-self: center;
@@ -1183,20 +1108,6 @@ body.vue-accueil #input-area {
   fill: var(--couleur-police);
   font-size: 12px;
   opacity: 0.75;
-}
-
-.banniere-apero {
-  padding: 6px 10px;
-  border-radius: 8px;
-  background-color: rgba(255, 189, 0, 0.15);
-  border: 1px solid rgba(255, 189, 0, 0.5);
-}
-
-.fin-de-saison {
-  padding: 8px 10px;
-  border-radius: 8px;
-  background-color: rgba(0, 119, 199, 0.15);
-  border: 1px solid rgba(0, 119, 199, 0.5);
 }
 
 /* Account, tournament and practice panels: a long tournament name must not cover the content */
@@ -1272,37 +1183,19 @@ body.vue-accueil #input-area {
 }
 
 /* =====================================================================
-   Look refresh, mix G (#64): the screens around the game.
-   The game page (grid, keyboard, header) keeps its own look.
-   Dark palette by default, light palette with the "Clair" themes.
+   The screens around the game (home, ranking, profile) use the game's own
+   look: same colours, same font, so they follow the player's theme.
    ===================================================================== */
 :root {
-  --g-fond: #1c1815;
-  --g-carte: #26211d;
-  --g-bordure: #3d352f;
-  --g-texte: #f5efe8;
-  --g-texte-doux: #bfb3a8;
-  --g-accent: #c63f24;
+  --g-fond: var(--couleur-fond);
+  --g-carte: rgba(128, 128, 128, 0.08);
+  --g-bordure: rgba(128, 128, 128, 0.35);
+  --g-texte: var(--couleur-police);
+  --g-texte-doux: color-mix(in srgb, var(--couleur-police) 72%, transparent);
+  --g-accent: var(--couleur-fond-grille);
   --g-accent-texte: #ffffff;
-  --g-lien: #ff9f88;
-  --g-or: #f4b942;
-  --g-sable: #5a4a3e;
-  --g-sombre: #110e0c;
-  --g-piste: #3d352f;
-  --g-police: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
-  --g-chiffres: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Avenir Next Condensed", sans-serif-condensed, var(--g-police);
-}
-
-:root.theme-clair {
-  --g-fond: #f6f1ea;
-  --g-carte: #ffffff;
-  --g-bordure: #e2d8cc;
-  --g-texte: #1f1a17;
-  --g-texte-doux: #62574e;
-  --g-lien: #a8331b;
-  --g-sable: #e8d3c1;
-  --g-sombre: #1f1a17;
-  --g-piste: #efe4d8;
+  --g-police: "Roboto Regular", Ubuntu, Arial, Helvetica, sans-serif;
+  --g-chiffres: var(--g-police);
 }
 
 .chiffre {
@@ -1311,52 +1204,30 @@ body.vue-accueil #input-area {
   font-variant-numeric: tabular-nums;
 }
 
-/* --- Home page --- */
-body.vue-accueil {
-  background-color: var(--g-fond);
+/* --- Home page: one column under the same header as the game --- */
+
+/* The home page scrolls, the game does not: keep the header at the same place on both */
+html {
+  scrollbar-gutter: stable;
 }
 
-body.vue-accueil #contenu {
-  margin-left: auto;
-  margin-right: auto;
-  width: 100%;
-  max-width: 1160px;
-  padding: 0 16px;
-  box-sizing: border-box;
+body.vue-accueil {
+  height: auto;
+  max-height: none;
 }
 
 body.vue-accueil #accueil {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 16px;
-  font-family: var(--g-police);
-  font-size: 16px;
-  color: var(--g-texte);
-}
-
-@media (min-width: 900px) {
-  body.vue-accueil #accueil {
-    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-    grid-template-areas:
-      "hero hero"
-      "tournois tuiles"
-      "tournois entrainement"
-      "tournois vide";
-    gap: 20px 24px;
-  }
-  .accueil-hero {
-    grid-area: hero;
-  }
-  .accueil-tuiles {
-    grid-area: tuiles;
-  }
-  .accueil-tournois {
-    grid-area: tournois;
-  }
-  .carte-entrainement {
-    grid-area: entrainement;
-  }
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 8px 40px;
+  box-sizing: border-box;
+  text-align: start;
+  font-size: 17px;
+  line-height: 1.4;
 }
 
 #accueil h2,
@@ -1365,211 +1236,135 @@ body.vue-accueil #accueil {
   margin: 0;
 }
 
-.accueil-hero {
-  background-color: var(--g-accent);
-  color: var(--g-accent-texte);
-  border-radius: 18px;
-  padding: 18px 20px;
+.accueil-bonjour {
+  font-size: 22px;
+  text-align: center;
+}
+
+.accueil-doux {
+  font-size: 15px;
+  color: var(--g-texte-doux);
+}
+
+/* Today's grid: the same blue block as the grid it leads to */
+.accueil-grille {
+  background-color: var(--couleur-fond-grille);
+  color: var(--couleur-police-grille);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 4px;
+  padding: 28px 16px;
+  text-align: center;
 }
 
-.accueil-hero h2 {
-  font-size: 24px;
+.accueil-grille h2 {
+  font-size: 26px;
+  font-weight: normal;
+}
+
+.accueil-grille-date {
+  opacity: 0.85;
+}
+
+.accueil-grille-date::first-letter {
+  text-transform: uppercase;
+}
+
+#accueil .accueil-grille .bouton-commencer {
+  font-size: 22px;
+  min-height: 52px;
+  padding: 0 22px;
+  margin-top: 14px;
+}
+
+.accueil-grille .bouton-lien {
+  align-self: center;
+  min-height: 44px;
+  color: inherit;
+}
+
+/* Sections: a title on a thin line, like the header */
+.accueil-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.accueil-section-titre {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3em;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--couleur-bordure);
 }
 
-.accueil-hero .pastille-couleur {
-  border-color: var(--g-accent-texte);
+.accueil-section-titre h2 {
+  font-size: 20px;
 }
 
-.accueil-surtitre {
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.accueil-hero-aide {
-  font-size: 14px;
+#accueil h3 {
+  font-size: 16px;
 }
 
 #accueil .accueil-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 4px;
 }
 
-#accueil .bouton,
-.espace-joueur-panel .bouton {
-  font-family: var(--g-police);
-  font-size: 15px;
-  font-weight: 600;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 10px;
-}
-
-#accueil .bouton.bouton-hero {
-  background-color: #fbf8f4;
-  border-color: #fbf8f4;
-  color: #a8331b;
+#accueil .bouton {
   font-size: 16px;
-  font-weight: 700;
-  min-height: 48px;
-}
-
-#accueil .bouton.bouton-hero-secondaire {
-  background-color: transparent;
-  border-color: rgba(255, 255, 255, 0.75);
-  color: #ffffff;
-}
-
-#accueil .bouton.bouton-principal,
-.espace-joueur-panel .bouton:not(.bouton-secondaire):not(.bouton-danger) {
-  background-color: var(--g-accent);
-  border-color: var(--g-accent);
-  color: var(--g-accent-texte);
-}
-
-#accueil .bouton.bouton-secondaire,
-.espace-joueur-panel .bouton.bouton-secondaire {
-  background-color: transparent;
-  border-color: var(--g-bordure);
-  color: var(--g-texte);
-}
-
-.bouton-lien {
-  font: inherit;
-  font-size: 14px;
+  font-weight: normal;
   min-height: 44px;
-  padding: 0 4px;
-  background: none;
-  border: 0;
-  color: var(--g-lien);
-  text-decoration: underline;
-  cursor: pointer;
+  padding: 0 14px;
+}
+
+.accueil-lien-fin {
+  align-self: center;
+  min-height: 44px;
 }
 
 .accueil-tuiles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  align-self: start;
-}
-
-.tuile {
-  background-color: var(--g-carte);
-  border: 1px solid var(--g-bordure);
-  border-radius: 12px;
-  padding: 8px 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px 4px;
   text-align: center;
 }
 
+.tuile {
+  display: flex;
+  flex-direction: column;
+}
+
 .tuile-valeur {
-  font-size: 26px;
-  line-height: 1.1;
+  font-size: 22px;
+  line-height: 1.2;
 }
 
 .tuile-libelle {
   font-size: 12px;
+  line-height: 1.2;
   color: var(--g-texte-doux);
 }
 
-.accueil-tournois {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
+@media (max-width: 500px) {
+  .accueil-tuiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
-.accueil-section-titre {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.accueil-section-titre h2 {
-  font-size: 18px;
-}
-
-#accueil .carte-accueil {
-  background-color: var(--g-carte);
-  border: 1px solid var(--g-bordure);
-  border-radius: 16px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-#accueil .carte-accueil h2 {
-  font-size: 18px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-#accueil .carte-accueil h3 {
-  font-size: 15px;
-  color: var(--g-texte-doux);
-}
-
-#accueil .carte-tournoi {
-  padding: 0;
-  overflow: hidden;
-  gap: 0;
-}
-
-.carte-tournoi-entete {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4px 12px;
-  padding: 14px 16px 0;
-}
-
-.carte-tournoi-place {
-  font-weight: 600;
-  font-size: 15px;
-}
-
-.carte-tournoi-corps {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 8px 16px 16px;
-}
-
-.carte-tournoi-saison {
-  font-size: 14px;
-  color: var(--g-texte-doux);
-}
-
-#accueil .badge {
-  font-size: 12px;
-  border-color: var(--g-bordure);
-  color: var(--g-texte-doux);
-}
-
+/* Podium in the three colours of the grid */
 .podium {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 8px;
+  gap: 4px;
   align-items: flex-end;
-  max-width: 420px;
+  max-width: 360px;
 }
 
 .podium-marche {
@@ -1579,8 +1374,7 @@ body.vue-accueil #accueil {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
 }
 
 .podium-marche .pastille-joueur {
@@ -1591,93 +1385,67 @@ body.vue-accueil #accueil {
 
 .podium-barre {
   width: 100%;
-  border-radius: 8px 8px 0 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  color: #ffffff;
 }
 
 .podium-barre .chiffre {
-  font-size: 22px;
-  line-height: 1;
+  font-size: 20px;
+  line-height: 1.1;
 }
 
 .podium-rang {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
 }
 
 .podium-1 .podium-barre {
-  height: 76px;
-  background-color: var(--g-accent);
-  color: var(--g-accent-texte);
+  height: 72px;
+  background-color: var(--couleur-bien-place);
 }
 
 .podium-2 .podium-barre {
-  height: 58px;
-  background-color: var(--g-or);
-  color: #1f1a17;
+  height: 56px;
+  background-color: var(--couleur-mal-place);
+  color: #000000;
 }
 
 .podium-3 .podium-barre {
   height: 42px;
-  background-color: var(--g-sable);
-  color: var(--g-texte);
+  background-color: var(--couleur-fond-grille);
 }
 
 .bandeau-apero {
-  margin: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background-color: var(--g-sombre);
-  color: #f5efe8;
-  font-size: 14px;
+  gap: 6px;
+  font-size: 15px;
 }
 
 .icone-apero {
   width: 20px;
   height: 20px;
   fill: none;
-  stroke: var(--g-or);
+  stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
   flex: none;
 }
 
-#accueil .fin-de-saison {
+.fin-de-saison {
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border-radius: 12px;
-  background-color: rgba(244, 185, 66, 0.12);
-  border: 1px solid rgba(244, 185, 66, 0.5);
+  border: 1px solid var(--couleur-mal-place);
 }
 
-#accueil .fin-de-saison .bandeau-apero {
-  border-radius: 8px;
-}
-
-.accueil-jour {
-  font-size: 14px;
-}
-
-#accueil .completion-barre {
-  background-color: var(--g-piste);
-}
-
-#accueil .completion-remplissage {
-  background-color: var(--g-accent);
-}
-
-#accueil .formulaire-aide {
-  color: var(--g-texte-doux);
-  font-size: 13px;
+.accueil-jour .resultats-tableau {
+  font-size: 15px;
 }
 
 /* --- Account, tournament and practice panels --- */
@@ -1766,15 +1534,6 @@ body.vue-accueil #accueil {
 .espace-joueur-panel .stats-numerique-case-valeur {
   font-family: var(--g-chiffres);
   font-weight: 700;
-}
-
-@media (max-width: 500px) {
-  .accueil-hero h2 {
-    font-size: 21px;
-  }
-  .tuile-valeur {
-    font-size: 22px;
-  }
 }
 
 .profil-tournois {
