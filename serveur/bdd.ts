@@ -94,7 +94,7 @@ const MIGRATIONS: Array<string> = [
     expire_le INTEGER NOT NULL
   );
   `,
-  // 4: practice games (#1), never counted in rankings. An official past grid found in practice counts toward completion (#34).
+  // 4: practice games (#1, #34). The practice mode was removed (#68); the table stays so that no data is dropped.
   `
   CREATE TABLE entrainements (
     id INTEGER PRIMARY KEY,
